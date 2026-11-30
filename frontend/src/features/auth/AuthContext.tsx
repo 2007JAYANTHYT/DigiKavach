@@ -6,6 +6,7 @@ import { clearPendingOAuthFlags, initialUrlHadOAuth, supabase } from '../../serv
 
 interface AuthContextType extends AuthState {
   oauthError: string | null;
+  reportOAuthError: (message: string | null) => void;
   login: (credentials: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
   completeSupabaseLogin: (supabaseToken: string, userType?: string, language?: string) => Promise<User>;
@@ -181,6 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: !!user && !!accessToken,
       isLoading,
       oauthError,
+      reportOAuthError: setOauthError,
       login,
       register,
       completeSupabaseLogin,

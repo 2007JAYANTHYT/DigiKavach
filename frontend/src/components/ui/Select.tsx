@@ -11,14 +11,14 @@ export function Select({ label, error, id, className, children, ...props }: Sele
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={selectId} className="block text-sm font-semibold text-slate-800">
+        <label htmlFor={selectId} className="block text-sm font-semibold text-slate-800 dark:text-slate-200">
           {label}
         </label>
       )}
       <select
         id={selectId}
         className={cn(
-          'w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-[#3b5bdb]',
+          'w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-900 focus:border-[#3b5bdb] dark:border-[#243b64] dark:bg-[#091326] dark:text-slate-100 dark:focus:border-[#748ffc]',
           className
         )}
         {...props}

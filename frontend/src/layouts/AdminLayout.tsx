@@ -12,11 +12,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50 transition-colors duration-200 dark:bg-[#070f1f]">
       <Navbar />
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col lg:flex-row">
         <Sidebar items={items} title="Admin Console" />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 animate-fade-up">{children}</main>
       </div>
     </div>
   );

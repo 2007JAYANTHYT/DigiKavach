@@ -31,16 +31,16 @@ export function Modal({
       aria-modal="true"
       aria-labelledby="modal-title"
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h2 id="modal-title" className="text-lg font-bold text-slate-900">
+      <div className="animate-pop-in w-full max-w-lg rounded-2xl bg-white shadow-xl dark:border dark:border-[#1f3358] dark:bg-[#0e1a30]">
+        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-[#1c2f52]">
+          <h2 id="modal-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#16284a]"
           >
             <X className="h-5 w-5" />
           </button>

@@ -12,11 +12,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-[#1e3a5f] text-white hover:bg-[#0f1f3d] focus-visible:ring-2 focus-visible:ring-[#4c6ef5]',
-  secondary: 'bg-[#3b5bdb] text-white hover:bg-[#364fc7] focus-visible:ring-2 focus-visible:ring-[#4c6ef5]',
-  outline: 'border-2 border-[#1e3a5f] text-[#1e3a5f] bg-white hover:bg-[#f0f4ff]',
+  primary: 'bg-[#1e3a5f] text-white hover:bg-[#0f1f3d] dark:bg-[#3b5bdb] dark:hover:bg-[#4c6ef5] focus-visible:ring-2 focus-visible:ring-[#4c6ef5]',
+  secondary: 'bg-[#3b5bdb] text-white hover:bg-[#364fc7] dark:bg-[#4c6ef5] dark:hover:bg-[#3b5bdb] focus-visible:ring-2 focus-visible:ring-[#4c6ef5]',
+  outline: 'border-2 border-[#1e3a5f] text-[#1e3a5f] bg-white hover:bg-[#f0f4ff] dark:border-[#748ffc] dark:text-[#bac8ff] dark:bg-[#0e1a30] dark:hover:bg-[#16284a]',
   danger: 'bg-[#e03131] text-white hover:bg-[#c92a2a] focus-visible:ring-2 focus-visible:ring-red-400',
-  ghost: 'text-slate-700 hover:bg-slate-100',
+  ghost: 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#16284a]',
 };
 
 const sizeClasses: Record<Size, string> = {
@@ -41,7 +41,7 @@ export function Button({
       type={type}
       disabled={disabled || isLoading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
         variantClasses[variant],
         sizeClasses[size],
         className

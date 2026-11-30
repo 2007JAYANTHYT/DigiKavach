@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './features/auth/AuthContext';
 import { useAuth } from './features/auth/useAuth';
 import { extractSupabaseTokenFromNativeUrl, initialUrlHadOAuth } from './services/supabase';
-import { DASHBOARD_ROUTES } from './utils/constants';
+import { DASHBOARD_ROUTES, getApiBaseUrl } from './utils/constants';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -52,10 +52,12 @@ const queryClient = new QueryClient({
   },
 });
 
+const handledNativeUrls = new Set<string>();
+
 function AndroidBackHandler() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, getDashboardRoute, completeSupabaseLogin } = useAuth();
+  const { isAuthenticated, getDashboardRoute, completeSupabaseLogin, reportOAuthError } = useAuth();
 
   useEffect(() => {
     if (
@@ -75,6 +77,8 @@ function AndroidBackHandler() {
 
     const handleDeepLink = async (url?: string | null) => {
       if (!url || !url.startsWith('in.digikavach.app://auth')) return;
+      if (handledNativeUrls.has(url)) return;
+      handledNativeUrls.add(url);
       try {
         const token = await extractSupabaseTokenFromNativeUrl(url);
         if (token) {
@@ -82,8 +86,19 @@ function AndroidBackHandler() {
           const pendingLang = localStorage.getItem('oauth_pending_language') || 'en';
           const loggedUser = await completeSupabaseLogin(token, pendingRole, pendingLang);
           navigate(DASHBOARD_ROUTES[loggedUser.role] || '/dashboard', { replace: true });
+        } else {
+          reportOAuthError('Google sign-in did not return an authentication token. Try again.');
+          navigate('/login', { replace: true });
         }
-      } catch {
+      } catch (err: unknown) {
+        const axiosDetail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+        const isNetworkErr =
+          (err as { message?: string })?.message === 'Network Error' ||
+          (err as { code?: string })?.code === 'ERR_NETWORK';
+        const message = isNetworkErr
+          ? `Cannot reach DigiKavach backend (${getApiBaseUrl()}). Verify Backend API URL below or internet connection.`
+          : axiosDetail || (err instanceof Error ? err.message : 'Google Sign-In failed.');
+        reportOAuthError(message);
         navigate('/login', { replace: true });
       }
     };
@@ -106,7 +121,7 @@ function AndroidBackHandler() {
       urlListener.then((handle) => handle.remove());
       backListener.then((handle) => handle.remove());
     };
-  }, [completeSupabaseLogin, navigate]);
+  }, [completeSupabaseLogin, navigate, reportOAuthError]);
 
   return null;
 }

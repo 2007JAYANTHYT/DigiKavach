@@ -8,7 +8,10 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export function Card({ className, children, ...props }: CardProps) {
   return (
     <div
-      className={cn('rounded-2xl border border-slate-200 bg-white shadow-sm', className)}
+      className={cn(
+        'rounded-2xl border border-slate-200 bg-white shadow-sm transition-colors duration-200 dark:border-[#1f3358] dark:bg-[#0e1a30]',
+        className
+      )}
       {...props}
     >
       {children}
@@ -18,7 +21,7 @@ export function Card({ className, children, ...props }: CardProps) {
 
 export function CardHeader({ className, children, ...props }: CardProps) {
   return (
-    <div className={cn('border-b border-slate-100 px-6 py-4', className)} {...props}>
+    <div className={cn('border-b border-slate-100 px-6 py-4 dark:border-[#1c2f52]', className)} {...props}>
       {children}
     </div>
   );

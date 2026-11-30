@@ -76,7 +76,7 @@ export function Register() {
         <Card>
           <CardBody className="space-y-6">
             <div className="text-center space-y-2">
-              <div className="flex justify-center">
+              <div className="flex justify-center animate-shield-float">
                 <DigiKavachLogo size="lg" showText={false} />
               </div>
               <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('auth.registerTitle')}</h1>

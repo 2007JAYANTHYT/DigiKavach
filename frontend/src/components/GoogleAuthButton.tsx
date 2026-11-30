@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { Button } from './ui/Button';
 import { isSupabaseConfigured, signInWithGoogleOAuth } from '../services/supabase';
 
@@ -17,10 +19,23 @@ export function GoogleAuthButton({
 }: GoogleAuthButtonProps) {
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const listener = Browser.addListener('browserFinished', () => {
+      setLoading(false);
+    });
+    return () => {
+      listener.then((h) => h.remove()).catch(() => {});
+    };
+  }, []);
+
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
       await signInWithGoogleOAuth({ userType, language });
+      if (Capacitor.isNativePlatform()) {
+        setLoading(false);
+      }
     } catch (err: unknown) {
       const msg =
         err instanceof Error
@@ -34,18 +49,18 @@ export function GoogleAuthButton({
   return (
     <div className="space-y-2">
       <div className="relative flex items-center py-1">
-        <div className="flex-grow border-t border-slate-200" />
+        <div className="flex-grow border-t border-slate-200 dark:border-[#1f3358]" />
         <span className="mx-3 shrink text-xs font-semibold uppercase tracking-wider text-slate-400">
           or
         </span>
-        <div className="flex-grow border-t border-slate-200" />
+        <div className="flex-grow border-t border-slate-200 dark:border-[#1f3358]" />
       </div>
 
       <Button
         type="button"
         variant="outline"
         size="lg"
-        className="w-full border-slate-300 text-slate-800 hover:bg-slate-50"
+        className="w-full border-slate-300 text-slate-800 hover:bg-slate-50 dark:border-[#2a4370] dark:bg-[#111f38] dark:text-slate-100 dark:hover:bg-[#182b4d]"
         isLoading={loading}
         disabled={!isSupabaseConfigured}
         onClick={handleGoogleSignIn}

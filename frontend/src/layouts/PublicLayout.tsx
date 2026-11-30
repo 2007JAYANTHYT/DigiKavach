@@ -4,9 +4,9 @@ import { Footer } from '../components/Footer';
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50 transition-colors duration-200 dark:bg-[#070f1f]">
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 animate-fade-up">{children}</main>
       <Footer />
     </div>
   );

@@ -107,8 +107,8 @@ export function DigiKavachLogo({
       {showText && (
         <span className="flex flex-col leading-none">
           <span className={cn('font-extrabold tracking-tight', textSizes[size])}>
-            <span className={inverted ? 'text-white' : 'text-[#0f1f3d]'}>Digi</span>
-            <span className={inverted ? 'text-[#74c0fc]' : 'text-[#3b5bdb]'}>Kavach</span>
+            <span className={inverted ? 'text-white' : 'text-[#0f1f3d] dark:text-white'}>Digi</span>
+            <span className={inverted ? 'text-[#74c0fc]' : 'text-[#3b5bdb] dark:text-[#74c0fc]'}>Kavach</span>
           </span>
           {showSubtext && (
             <span

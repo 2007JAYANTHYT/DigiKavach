@@ -98,8 +98,6 @@ export async function signInWithGoogleOAuth(options?: {
 export async function extractSupabaseTokenFromNativeUrl(url: string): Promise<string | null> {
   if (!supabase) return null;
 
-  await Browser.close().catch(() => {});
-
   const parsed = new URL(url);
   const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
   const queryParams = parsed.searchParams;
@@ -110,6 +108,7 @@ export async function extractSupabaseTokenFromNativeUrl(url: string): Promise<st
     queryParams.get('error') ||
     hashParams.get('error');
   if (errorMsg) {
+    await Browser.close().catch(() => {});
     throw new Error(errorMsg);
   }
 
@@ -120,6 +119,7 @@ export async function extractSupabaseTokenFromNativeUrl(url: string): Promise<st
       access_token: accessToken,
       refresh_token: refreshToken,
     });
+    await Browser.close().catch(() => {});
     if (error) throw error;
     return data.session?.access_token || accessToken;
   }
@@ -127,9 +127,11 @@ export async function extractSupabaseTokenFromNativeUrl(url: string): Promise<st
   const code = queryParams.get('code');
   if (code) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    await Browser.close().catch(() => {});
     if (error) throw error;
     return data.session?.access_token || null;
   }
 
+  await Browser.close().catch(() => {});
   return null;
 }

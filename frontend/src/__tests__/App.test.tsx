@@ -42,4 +42,21 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
     fireEvent.click(formSubmit);
     expect(screen.getByText(/Please enter a valid email address/i)).toBeInTheDocument();
   });
+
+  it('switches between Day Mode and Night Mode persistently', () => {
+    localStorage.removeItem('theme');
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+    const toggleBtn = screen.getAllByRole('button', { name: /Switch to Night Mode/i })[0];
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(JSON.parse(localStorage.getItem('theme') || '""')).toBe('dark');
+
+    const dayBtn = screen.getAllByRole('button', { name: /Switch to Day Mode/i })[0];
+    fireEvent.click(dayBtn);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(JSON.parse(localStorage.getItem('theme') || '""')).toBe('light');
+  });
 });

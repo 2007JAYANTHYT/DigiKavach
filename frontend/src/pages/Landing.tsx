@@ -84,8 +84,10 @@ export function Landing() {
                 </Link>
               </div>
             </div>
-            <div className="hidden lg:flex flex-col items-center justify-center rounded-3xl border border-white/15 bg-white/5 p-8 text-center space-y-3">
-              <DigiKavachLogo size="xl" showText={false} inverted />
+            <div className="hidden lg:flex flex-col items-center justify-center rounded-3xl border border-white/15 bg-white/5 p-8 text-center space-y-3 animate-shield-aura">
+              <div className="animate-shield-float">
+                <DigiKavachLogo size="xl" showText={false} inverted />
+              </div>
               <p className="text-2xl font-extrabold tracking-tight text-white">
                 Digi<span className="text-[#74c0fc]">Kavach</span>
               </p>
@@ -130,7 +132,7 @@ export function Landing() {
           {capabilities.map((cap) => {
             const Icon = cap.icon;
             return (
-              <Card key={cap.title} className="hover:border-[#3b5bdb]/40 transition-colors">
+              <Card key={cap.title} className="dk-card-interactive hover:border-[#3b5bdb]/40">
                 <CardBody className="space-y-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f0f4ff] text-[#3b5bdb]">
                     <Icon className="h-6 w-6" />
@@ -145,25 +147,25 @@ export function Landing() {
       </section>
 
       {/* Who is this for */}
-      <section className="bg-white border-y border-slate-200">
+      <section className="bg-white border-y border-slate-200 dark:bg-[#0a1428] dark:border-[#1f3358]">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
           <h2 className="text-3xl font-bold text-[#0f1f3d] mb-8">{t('landing.whoTitle')}</h2>
           <div className="grid gap-6 md:grid-cols-3">
-            <Card className="border-2 border-slate-200">
+            <Card className="dk-card-interactive border-2 border-slate-200">
               <CardBody className="space-y-3">
                 <Award className="h-7 w-7 text-[#3b5bdb]" />
                 <h3 className="text-xl font-bold text-[#0f1f3d]">{t('landing.studentTitle')}</h3>
                 <p className="text-sm text-slate-600 leading-relaxed">{t('landing.studentDesc')}</p>
               </CardBody>
             </Card>
-            <Card className="border-2 border-[#1e3a5f]">
+            <Card className="dk-card-interactive border-2 border-[#1e3a5f] dark:border-[#4c6ef5]">
               <CardBody className="space-y-3">
                 <Users className="h-7 w-7 text-[#1e3a5f]" />
                 <h3 className="text-xl font-bold text-[#0f1f3d]">{t('landing.seniorTitle')}</h3>
                 <p className="text-sm text-slate-600 leading-relaxed">{t('landing.seniorDesc')}</p>
               </CardBody>
             </Card>
-            <Card className="border-2 border-slate-200">
+            <Card className="dk-card-interactive border-2 border-slate-200">
               <CardBody className="space-y-3">
                 <Globe className="h-7 w-7 text-[#3b5bdb]" />
                 <h3 className="text-xl font-bold text-[#0f1f3d]">{t('landing.generalTitle')}</h3>

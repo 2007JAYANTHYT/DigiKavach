@@ -110,7 +110,7 @@ export function SeniorDashboard() {
 
         {voiceNotice && <Alert variant="warning">{t('senior.voiceUnsupported')}</Alert>}
 
-        <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-5 text-lg font-bold text-amber-950">
+        <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-5 text-lg font-bold text-amber-950 dark:border-amber-600/80 dark:bg-amber-950/50 dark:text-amber-100">
           {t('senior.goldenRule')}
         </div>
 
@@ -122,9 +122,9 @@ export function SeniorDashboard() {
                 key={sit.id}
                 type="button"
                 onClick={() => navigate(`/senior/situation/${sit.id}`)}
-                className="flex items-start gap-4 rounded-3xl border-3 border-[#1e3a5f] bg-white p-6 text-left shadow-sm hover:bg-[#f0f4ff] transition-colors cursor-pointer"
+                className="dk-card-interactive flex items-start gap-4 rounded-3xl border-3 border-[#1e3a5f] bg-white p-6 text-left shadow-sm hover:bg-[#f0f4ff] dark:border-[#3b5bdb] dark:bg-[#0e1a30] dark:hover:bg-[#16284a] cursor-pointer"
               >
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#0f1f3d] text-white">
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#0f1f3d] text-white dark:bg-[#3b5bdb]">
                   <Icon className="h-9 w-9" />
                 </span>
                 <div className="space-y-1.5">

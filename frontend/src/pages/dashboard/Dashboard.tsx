@@ -108,7 +108,7 @@ export function Dashboard() {
               const Icon = tool.icon;
               return (
                 <Link key={tool.to} to={tool.to}>
-                  <Card className="h-full hover:border-[#3b5bdb] transition-colors">
+                  <Card className="dk-card-interactive h-full hover:border-[#3b5bdb]">
                     <CardBody className="space-y-2">
                       <div
                         className={`flex h-10 w-10 items-center justify-center rounded-xl ${
