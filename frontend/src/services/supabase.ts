@@ -6,7 +6,13 @@ const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl!, supabaseKey!)
+  ? createClient(supabaseUrl!, supabaseKey!, {
+      auth: {
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true,
+      },
+    })
   : null;
 
 export async function signInWithGoogleOAuth(options?: {
@@ -14,7 +20,9 @@ export async function signInWithGoogleOAuth(options?: {
   language?: string;
 }): Promise<void> {
   if (!supabase) {
-    throw new Error('Supabase Google Login is not configured. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+    throw new Error(
+      'Supabase Google Login is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
+    );
   }
 
   if (options?.userType) {

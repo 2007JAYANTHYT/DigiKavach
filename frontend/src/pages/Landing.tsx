@@ -86,8 +86,13 @@ export function Landing() {
             </div>
             <div className="hidden lg:flex flex-col items-center justify-center rounded-3xl border border-white/15 bg-white/5 p-8 text-center space-y-3">
               <DigiKavachLogo size="xl" showText={false} inverted />
-              <p className="text-2xl font-extrabold tracking-tight text-white">DigiKavach</p>
-              <p className="text-xs uppercase tracking-widest text-[#91a7ff]">{t('app.tagline')}</p>
+              <p className="text-2xl font-extrabold tracking-tight text-white">
+                Digi<span className="text-[#74c0fc]">Kavach</span>
+              </p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#bac8ff]">
+                Cyber Armor • India
+              </p>
+              <p className="text-xs text-slate-300">{t('app.tagline')}</p>
             </div>
           </div>
 

@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './features/auth/AuthContext';
+import { useAuth } from './features/auth/useAuth';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -51,6 +52,18 @@ const queryClient = new QueryClient({
 
 function AndroidBackHandler() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated, getDashboardRoute } = useAuth();
+
+  useEffect(() => {
+    if (
+      isAuthenticated &&
+      location.pathname === '/' &&
+      (window.location.hash.includes('access_token=') || window.location.search.includes('code='))
+    ) {
+      navigate(getDashboardRoute(), { replace: true });
+    }
+  }, [getDashboardRoute, isAuthenticated, location.pathname, navigate]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;

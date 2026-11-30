@@ -10,11 +10,16 @@ import { supabase } from '../services/supabase';
 import { DASHBOARD_ROUTES } from '../utils/constants';
 
 export function AuthCallback() {
-  const { completeSupabaseLogin } = useAuth();
+  const { completeSupabaseLogin, isAuthenticated, getDashboardRoute } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (isAuthenticated) {
+      navigate(getDashboardRoute(), { replace: true });
+      return;
+    }
+
     let active = true;
 
     async function handleCallback() {
@@ -30,36 +35,44 @@ export function AuthCallback() {
           throw new Error(oauthError);
         }
 
-        const { data, error: sessionErr } = await supabase.auth.getSession();
-        if (sessionErr) throw sessionErr;
-
-        let accessToken = data.session?.access_token;
-        if (!accessToken) {
-          const code = params.get('code');
-          if (code) {
-            const { data: exchanged, error: exErr } = await supabase.auth.exchangeCodeForSession(code);
-            if (exErr) throw exErr;
-            accessToken = exchanged.session?.access_token;
+        // Wait briefly for supabase-js URL hash/code initialization if needed
+        let accessToken: string | undefined;
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const { data, error: sessionErr } = await supabase.auth.getSession();
+          if (sessionErr) throw sessionErr;
+          if (data.session?.access_token) {
+            accessToken = data.session.access_token;
+            break;
           }
+          await new Promise((r) => setTimeout(r, 250));
         }
 
         if (!accessToken) {
-          throw new Error('Could not obtain a verified Google/Supabase session.');
+          throw new Error('Could not obtain a verified Google/Supabase session. Please try signing in again.');
         }
 
         const pendingRole = localStorage.getItem('oauth_pending_user_type') || 'student';
         const pendingLang = localStorage.getItem('oauth_pending_language') || 'en';
+        const user = await completeSupabaseLogin(accessToken, pendingRole, pendingLang);
         localStorage.removeItem('oauth_pending_user_type');
         localStorage.removeItem('oauth_pending_language');
 
-        const user = await completeSupabaseLogin(accessToken, pendingRole, pendingLang);
         if (active) {
           navigate(DASHBOARD_ROUTES[user.role] || '/dashboard', { replace: true });
         }
       } catch (err: unknown) {
         if (active) {
-          const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
-          setError(msg);
+          const axiosDetail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+          const isNetworkErr =
+            (err as { message?: string })?.message === 'Network Error' ||
+            (err as { code?: string })?.code === 'ERR_NETWORK';
+          if (isNetworkErr) {
+            setError(
+              'Unable to reach DigiKavach backend API (/api/v1). Make sure FastAPI is running on port 8000.'
+            );
+          } else {
+            setError(axiosDetail || (err instanceof Error ? err.message : 'Google Sign-In failed.'));
+          }
         }
       }
     }
@@ -68,7 +81,7 @@ export function AuthCallback() {
     return () => {
       active = false;
     };
-  }, [completeSupabaseLogin, navigate]);
+  }, [completeSupabaseLogin, getDashboardRoute, isAuthenticated, navigate]);
 
   return (
     <PublicLayout>

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AuthState, LoginRequest, RegisterRequest, TokenResponse, User } from '../../types/auth';
 import { exchangeSupabaseSession, loginUser, logoutUser, registerUser } from './authService';
 import { DASHBOARD_ROUTES } from '../../utils/constants';
@@ -14,13 +14,19 @@ interface AuthContextType extends AuthState {
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
+// Module-level deduplication prevents duplicate exchanges under React 19 StrictMode
+let inFlightSupabaseToken: string | null = null;
+let inFlightPromise: Promise<TokenResponse> | null = null;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const userRef = useRef<User | null>(null);
 
   const persistSession = useCallback((response: TokenResponse) => {
+    userRef.current = response.user;
     setUser(response.user);
     setAccessToken(response.access_token);
     setRefreshToken(response.refresh_token);
@@ -36,7 +42,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (storedUser && storedToken) {
       try {
-        setUser(JSON.parse(storedUser));
+        const parsed = JSON.parse(storedUser) as User;
+        userRef.current = parsed;
+        setUser(parsed);
         setAccessToken(storedToken);
         setRefreshToken(storedRefresh);
       } catch {
@@ -66,22 +74,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const completeSupabaseLogin = useCallback(
     async (supabaseToken: string, userType = 'student', language = 'en'): Promise<User> => {
-      const response = await exchangeSupabaseSession({
-        supabase_access_token: supabaseToken,
-        user_type: userType,
-        language,
-      });
+      if (!inFlightPromise || inFlightSupabaseToken !== supabaseToken) {
+        inFlightSupabaseToken = supabaseToken;
+        inFlightPromise = exchangeSupabaseSession({
+          supabase_access_token: supabaseToken,
+          user_type: userType,
+          language,
+        }).finally(() => {
+          inFlightPromise = null;
+          inFlightSupabaseToken = null;
+        });
+      }
+      const response = await inFlightPromise;
       persistSession(response);
       return response.user;
     },
     [persistSession]
   );
 
+  // Sync OAuth redirects that land on either /auth/callback or root /
+  useEffect(() => {
+    if (!supabase) return;
+    const { data: sub } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.access_token && !userRef.current) {
+        const hasOAuthUrlParams =
+          window.location.pathname === '/auth/callback' ||
+          window.location.hash.includes('access_token=') ||
+          window.location.search.includes('code=');
+        if (!hasOAuthUrlParams) return;
+
+        const pendingRole = localStorage.getItem('oauth_pending_user_type') || 'student';
+        const pendingLang = localStorage.getItem('oauth_pending_language') || 'en';
+        try {
+          await completeSupabaseLogin(session.access_token, pendingRole, pendingLang);
+          localStorage.removeItem('oauth_pending_user_type');
+          localStorage.removeItem('oauth_pending_language');
+        } catch {
+          // Handled cleanly in AuthCallback UI if on /auth/callback
+        }
+      }
+    });
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, [completeSupabaseLogin]);
+
   const logout = useCallback(() => {
     logoutUser();
     if (supabase) {
       supabase.auth.signOut().catch(() => {});
     }
+    userRef.current = null;
     setUser(null);
     setAccessToken(null);
     setRefreshToken(null);

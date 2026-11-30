@@ -94,7 +94,7 @@ API docs available at: http://localhost:8000/docs
 ```bash
 cd frontend
 npm install
-npm run dev    # Start at http://localhost:5173
+npm run dev    # Start at http://localhost:3000
 ```
 
 ### 4. Default Admin Account
@@ -135,7 +135,7 @@ Performance-based score (0-100) from quizzes, simulations, and learning.
 Points, Kavach Coins wallet, daily check-in bonuses, learning streaks, achievements, downloadable certificates with verification codes, and optional privacy-safe leaderboard.
 
 ### 9. Google Login via Supabase Auth
-Sign in or register via **Google OAuth (Supabase Auth)** in addition to standard Argon2id email/password accounts. Configure Google provider in Supabase Dashboard with redirect URI `<your-domain>/auth/callback` (and `http://localhost:5173/auth/callback` for local dev).
+Sign in or register via **Google OAuth (Supabase Auth)** in addition to standard Argon2id email/password accounts. Configure Google provider in Supabase Dashboard with Site URL `http://localhost:3000` and redirect URI `http://localhost:3000/auth/callback` (plus your production domain `/auth/callback`).
 
 ### 9. Admin Dashboard
 User management, content CRUD, analytics, and audit logs.

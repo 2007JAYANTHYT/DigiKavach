@@ -3,6 +3,7 @@ import { cn } from '../utils/helpers';
 interface DigiKavachLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   showText?: boolean;
+  showSubtext?: boolean;
   inverted?: boolean;
   className?: string;
 }
@@ -11,7 +12,7 @@ const iconSizes = {
   sm: 'h-8 w-8',
   md: 'h-10 w-10',
   lg: 'h-12 w-12',
-  xl: 'h-16 w-16',
+  xl: 'h-20 w-20',
 };
 
 const textSizes = {
@@ -24,6 +25,7 @@ const textSizes = {
 export function DigiKavachLogo({
   size = 'md',
   showText = true,
+  showSubtext = false,
   inverted = false,
   className,
 }: DigiKavachLogoProps) {
@@ -37,65 +39,87 @@ export function DigiKavachLogo({
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="dk-shield-grad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+          <linearGradient id="dk-armor-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#1e3a5f" />
             <stop offset="55%" stopColor="#0f1f3d" />
-            <stop offset="100%" stopColor="#3b5bdb" />
+            <stop offset="100%" stopColor="#2b4acb" />
           </linearGradient>
-          <linearGradient id="dk-facet-grad" x1="32" y1="8" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+          <linearGradient id="dk-armor-bevel" x1="32" y1="4" x2="55" y2="56" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#4c6ef5" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#0f1f3d" stopOpacity="0.1" />
+            <stop offset="100%" stopColor="#0f1f3d" stopOpacity="0.05" />
           </linearGradient>
         </defs>
 
-        {/* Outer Kavach Shield */}
+        {/* Outer Hexagonal Kavach (Armor Shield) */}
         <path
-          d="M32 4L10 13.5V30.5C10 44.8 19.6 56.8 32 60C44.4 56.8 54 44.8 54 30.5V13.5L32 4Z"
-          fill="url(#dk-shield-grad)"
+          d="M32 3L9 12.5V31.5C9 45.8 18.8 57.5 32 61C45.2 57.5 55 45.8 55 31.5V12.5L32 3Z"
+          fill="url(#dk-armor-bg)"
           stroke="#91a7ff"
           strokeWidth="2"
         />
 
-        {/* Right dimensional facet */}
+        {/* Right Armor Bevel */}
         <path
-          d="M32 4L54 13.5V30.5C54 44.8 44.4 56.8 32 60V4Z"
-          fill="url(#dk-facet-grad)"
+          d="M32 3L55 12.5V31.5C55 45.8 45.2 57.5 32 61V3Z"
+          fill="url(#dk-armor-bevel)"
         />
 
-        {/* Inner Protective Armor Rim */}
+        {/* Inner Protective Armor Plate */}
         <path
-          d="M32 10L16 17V30.5C16 41.3 23 50.5 32 53.5C41 50.5 48 41.3 48 30.5V17L32 10Z"
+          d="M32 8.5L14.5 16V31.2C14.5 42.3 22 51.4 32 54.6C42 51.4 49.5 42.3 49.5 31.2V16L32 8.5Z"
           stroke="#dbe4ff"
-          strokeOpacity="0.4"
-          strokeWidth="1.5"
+          strokeOpacity="0.35"
+          strokeWidth="1.4"
         />
 
-        {/* Digital Circuit Lines */}
-        <path
-          d="M22 24H27L30 28M42 24H37L34 28M32 39V46"
-          stroke="#38bdf8"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="21" cy="24" r="2.2" fill="#38bdf8" />
-        <circle cx="43" cy="24" r="2.2" fill="#38bdf8" />
+        {/* Top Sentinel Diamond (Kavach Crest) */}
+        <path d="M32 11.5L35.5 15L32 18.5L28.5 15L32 11.5Z" fill="#f59f00" />
 
-        {/* Central Protective Check / Core Crest */}
+        {/* Geometric Digital "D" (left half) */}
         <path
-          d="M25.5 31.5L30.2 36.2L39 27.2"
+          d="M19.5 23.5H25.5C29.4 23.5 31.5 26 31.5 31.5C31.5 37 29.4 39.5 25.5 39.5H19.5V23.5Z"
           stroke="#ffffff"
-          strokeWidth="3.4"
+          strokeWidth="2.8"
+          strokeLinejoin="round"
+        />
+
+        {/* Geometric Digital "K" (right half) */}
+        <path
+          d="M35 23.5V39.5M44.5 23.5L36.5 31.5L44.5 39.5"
+          stroke="#38bdf8"
+          strokeWidth="2.8"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="32" cy="18.5" r="2.5" fill="#f59f00" />
+
+        {/* Digital Circuit Connectors & Nodes */}
+        <path
+          d="M32 43.5V49.5M23 43.5L27 46.5M41 43.5L37 46.5"
+          stroke="#748ffc"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <circle cx="32" cy="50" r="2" fill="#f59f00" />
+        <circle cx="22.5" cy="43.5" r="1.6" fill="#38bdf8" />
+        <circle cx="41.5" cy="43.5" r="1.6" fill="#38bdf8" />
       </svg>
 
       {showText && (
-        <span className={cn('font-extrabold tracking-tight', textSizes[size])}>
-          <span className={inverted ? 'text-white' : 'text-[#0f1f3d]'}>Digi</span>
-          <span className={inverted ? 'text-[#91a7ff]' : 'text-[#3b5bdb]'}>Kavach</span>
+        <span className="flex flex-col leading-none">
+          <span className={cn('font-extrabold tracking-tight', textSizes[size])}>
+            <span className={inverted ? 'text-white' : 'text-[#0f1f3d]'}>Digi</span>
+            <span className={inverted ? 'text-[#74c0fc]' : 'text-[#3b5bdb]'}>Kavach</span>
+          </span>
+          {showSubtext && (
+            <span
+              className={cn(
+                'mt-0.5 text-[10px] font-bold uppercase tracking-[0.2em]',
+                inverted ? 'text-[#bac8ff]' : 'text-slate-500'
+              )}
+            >
+              Cyber Armor
+            </span>
+          )}
         </span>
       )}
     </span>

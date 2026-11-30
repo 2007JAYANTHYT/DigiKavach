@@ -7,29 +7,37 @@
     <path
         android:fillColor="#1E3A5F"
         android:strokeColor="#91A7FF"
-        android:strokeWidth="2.5"
-        android:pathData="M54,23L31,32.5V50.5C31,66.2 41.2,79.6 54,84C66.8,79.6 77,66.2 77,50.5V32.5L54,23Z" />
-    <!-- Right facet shading -->
+        android:strokeWidth="2.4"
+        android:pathData="M54,22L30,32V51.5C30,67.2 40.5,80.2 54,84.5C67.5,80.2 78,67.2 78,51.5V32L54,22Z" />
+    <!-- Right armor bevel -->
     <path
         android:fillColor="#3B5BDB"
-        android:fillAlpha="0.42"
-        android:pathData="M54,23L77,32.5V50.5C77,66.2 66.8,79.6 54,84V23Z" />
-    <!-- Digital Circuit Accent -->
-    <path
-        android:strokeColor="#38BDF8"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M43,45H48L51,49M65,45H60L57,49M54,62V70" />
-    <!-- Central Protective Check -->
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3.8"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M46.5,53.5L51.8,58.8L62,48.5" />
-    <!-- Core Saffron Security Dot -->
+        android:fillAlpha="0.4"
+        android:pathData="M54,22L78,32V51.5C78,67.2 67.5,80.2 54,84.5V22Z" />
+    <!-- Sentinel Diamond -->
     <path
         android:fillColor="#F59F00"
-        android:pathData="M54,36.5a2.8,2.8 0 1,0 0,5.6a2.8,2.8 0 1,0 0,-5.6z" />
+        android:pathData="M54,30L58,34L54,38L50,34L54,30Z" />
+    <!-- Geometric "D" -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
+        android:pathData="M40.5,43H46.5C50.6,43 53,45.8 53,51.5C53,57.2 50.6,60 46.5,60H40.5V43Z" />
+    <!-- Geometric "K" -->
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M57,43V60M67,43L58.5,51.5L67,60" />
+    <!-- Circuit Base -->
+    <path
+        android:strokeColor="#748FFC"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M54,64.5V72M45,64.5L49,68M63,64.5L59,68" />
+    <path
+        android:fillColor="#F59F00"
+        android:pathData="M54,71a2.4,2.4 0 1,0 0,4.8a2.4,2.4 0 1,0 0,-4.8z" />
 </vector>
