@@ -10,7 +10,7 @@ REFRESH_TOKEN_EXPIRE_DAYS=7
 AI_PROVIDER=nvidia
 AI_API_KEY=<your-nvapi-key>
 AI_BASE_URL=https://integrate.api.nvidia.com/v1
-AI_MODEL=meta/llama-3.1-8b-instruct
+AI_MODEL=nvidia/nemotron-3.5-bolt-e4b
 CORS_ORIGINS=["https://your-frontend-domain.com"]
 ```
 
