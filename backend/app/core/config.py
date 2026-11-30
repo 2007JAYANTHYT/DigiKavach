@@ -30,15 +30,39 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""
 
+    # Android APK distribution (optional GitHub Release / Blob URL for mobile install page)
+    APK_DOWNLOAD_URL: str = ""
+
     # CORS
     CORS_ORIGINS: str = '["http://localhost:3000","http://127.0.0.1:3000","http://localhost:5173","http://127.0.0.1:5173","https://localhost","http://localhost","capacitor://localhost"]'
 
     @property
     def cors_origins_list(self) -> List[str]:
-        try:
-            return json.loads(self.CORS_ORIGINS)
-        except (json.JSONDecodeError, TypeError):
-            return ["http://localhost:5173"]
+        """Parse JSON or comma-separated origins and always allow Capacitor Android origins."""
+        required_native_origins = [
+            "https://localhost",
+            "http://localhost",
+            "capacitor://localhost",
+        ]
+        raw = (self.CORS_ORIGINS or "").strip()
+        parsed: List[str] = []
+        if raw.startswith("["):
+            try:
+                loaded = json.loads(raw)
+                if isinstance(loaded, list):
+                    parsed = [str(item).strip() for item in loaded if str(item).strip()]
+            except (json.JSONDecodeError, TypeError):
+                parsed = []
+        elif raw:
+            parsed = [item.strip() for item in raw.split(",") if item.strip()]
+
+        if not parsed:
+            parsed = ["http://localhost:3000", "http://localhost:5173"]
+
+        for origin in required_native_origins:
+            if origin not in parsed:
+                parsed.append(origin)
+        return parsed
 
 
 settings = Settings()

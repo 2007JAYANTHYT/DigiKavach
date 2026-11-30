@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
@@ -88,8 +88,43 @@ def _build_module_payload(name: str, description: str) -> str:
     )
 
 
+async def _is_baseline_seeded(db: AsyncSession) -> bool:
+    """Fast-path check to skip 100+ seed lookups on warm/serverless cold starts."""
+    cat_count = (await db.execute(select(func.count(ScamCategory.id)))).scalar_one()
+    mod_count = (await db.execute(select(func.count(LearningModule.id)))).scalar_one()
+    quiz_count = (await db.execute(select(func.count(QuizQuestion.id)))).scalar_one()
+    sim_count = (await db.execute(select(func.count(SimulationScenario.id)))).scalar_one()
+    reward_count = (await db.execute(select(func.count(RewardItem.id)))).scalar_one()
+    if (
+        cat_count < len(SCAM_CATEGORIES)
+        or mod_count < len(SCAM_CATEGORIES)
+        or quiz_count < len(QUIZ_BANK)
+        or sim_count < len(SIMULATION_BANK)
+        or reward_count < 6
+    ):
+        return False
+
+    admin_res = await db.execute(
+        select(User.full_name).where(User.email == "admin@cybershield.in")
+    )
+    if admin_res.scalar_one_or_none() != "DigiKavach Admin":
+        return False
+
+    setting_res = await db.execute(
+        select(ApplicationSetting.value).where(ApplicationSetting.key == "emergency_resources")
+    )
+    setting_val = setting_res.scalar_one_or_none()
+    if not setting_val or "CyberShield India" in setting_val:
+        return False
+
+    return True
+
+
 async def seed_database(db: AsyncSession) -> None:
     """Seed roles, admin user, 20 categories, 4-language modules, 20 scenarios, 100 quizzes."""
+    if await _is_baseline_seeded(db):
+        return
+
     # 1. Roles
     for role_name, desc in ROLES:
         existing = await db.execute(select(Role).where(Role.name == role_name))

@@ -1,0 +1,7 @@
+.env
+.env.*
+cybershield.db
+*.sqlite*
+.pytest_cache
+__pycache__
+tests

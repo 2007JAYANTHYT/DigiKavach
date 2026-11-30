@@ -13,12 +13,14 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 import app.models  # noqa: F401
 from app.core.config import settings
 from app.database.base import Base
+from app.database.session import prepare_database_connection
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+normalized_url, alembic_connect_args = prepare_database_connection(settings.DATABASE_URL)
+config.set_main_option("sqlalchemy.url", normalized_url.replace("%", "%%"))
 target_metadata = Base.metadata
 
 
@@ -45,6 +47,7 @@ async def run_async_migrations() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=alembic_connect_args,
     )
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)
