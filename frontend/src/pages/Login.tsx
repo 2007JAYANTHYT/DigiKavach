@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { Card, CardBody } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
@@ -9,14 +10,14 @@ import { DigiKavachLogo } from '../components/DigiKavachLogo';
 import { GoogleAuthButton } from '../components/GoogleAuthButton';
 import { useAuth } from '../features/auth/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
-import { DASHBOARD_ROUTES } from '../utils/constants';
+import { API_URL_STORAGE_KEY, DASHBOARD_ROUTES, getApiBaseUrl } from '../utils/constants';
 import { isValidEmail } from '../utils/helpers';
 import api from '../services/api';
 import { ENDPOINTS } from '../services/endpoints';
 import type { TokenResponse } from '../types/auth';
 
 export function Login() {
-  const { login } = useAuth();
+  const { login, oauthError } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
 
@@ -24,6 +25,9 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [serverUrl, setServerUrl] = useState(() => getApiBaseUrl());
+  const [serverSaved, setServerSaved] = useState(false);
+  const isNative = Capacitor.isNativePlatform();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -70,7 +74,7 @@ export function Login() {
               <p className="text-sm text-slate-600">{t('auth.loginSubtitle')}</p>
             </div>
 
-            {error && <Alert variant="error">{error}</Alert>}
+            {(error || oauthError) && <Alert variant="error">{error || oauthError}</Alert>}
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <Input
@@ -106,6 +110,31 @@ export function Login() {
                 {t('auth.createAccount')}
               </Link>
             </p>
+
+            {isNative && (
+              <div className="border-t border-slate-200 pt-4 space-y-2">
+                <Input
+                  label="Backend API URL (Android)"
+                  value={serverUrl}
+                  onChange={(e) => {
+                    setServerUrl(e.target.value);
+                    setServerSaved(false);
+                  }}
+                  helperText="Use your laptop LAN IP (e.g. http://10.147.243.202:8000/api/v1) or deployed HTTPS URL."
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    localStorage.setItem(API_URL_STORAGE_KEY, serverUrl.trim());
+                    setServerSaved(true);
+                  }}
+                >
+                  {serverSaved ? 'Server URL Saved' : 'Save Backend URL'}
+                </Button>
+              </div>
+            )}
           </CardBody>
         </Card>
       </div>

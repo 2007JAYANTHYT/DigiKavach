@@ -38,9 +38,14 @@ VITE_API_URL=https://api.your-domain.com/api/v1 npm run build
 ```
 
 ## 4. Android APK / AAB Build (Capacitor)
+1. In **Supabase Dashboard → Authentication → URL Configuration → Redirect URLs**, add:
+   - `in.digikavach.app://auth/callback` (for native Android Google OAuth deep links)
+   - `http://localhost:3000/auth/callback` (for local web dev)
+   - `https://your-web-domain.com/auth/callback` (for production web)
+2. Build and sync Capacitor:
 ```bash
 cd frontend
-VITE_API_URL=https://api.your-domain.com/api/v1 npm run build
+VITE_ANDROID_API_URL=https://api.your-domain.com/api/v1 npm run build
 npx cap sync android
 cd android
 ```

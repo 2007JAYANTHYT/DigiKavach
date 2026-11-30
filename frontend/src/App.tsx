@@ -5,6 +5,8 @@ import { Capacitor } from '@capacitor/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './features/auth/AuthContext';
 import { useAuth } from './features/auth/useAuth';
+import { extractSupabaseTokenFromNativeUrl, initialUrlHadOAuth } from './services/supabase';
+import { DASHBOARD_ROUTES } from './utils/constants';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -53,13 +55,16 @@ const queryClient = new QueryClient({
 function AndroidBackHandler() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, getDashboardRoute } = useAuth();
+  const { isAuthenticated, getDashboardRoute, completeSupabaseLogin } = useAuth();
 
   useEffect(() => {
     if (
       isAuthenticated &&
-      location.pathname === '/' &&
-      (window.location.hash.includes('access_token=') || window.location.search.includes('code='))
+      (initialUrlHadOAuth || location.pathname === '/auth/callback') &&
+      (location.pathname === '/' ||
+        location.pathname === '/login' ||
+        location.pathname === '/register' ||
+        location.pathname === '/auth/callback')
     ) {
       navigate(getDashboardRoute(), { replace: true });
     }
@@ -67,17 +72,41 @@ function AndroidBackHandler() {
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    const listenerPromise = CapApp.addListener('backButton', ({ canGoBack }) => {
+
+    const handleDeepLink = async (url?: string | null) => {
+      if (!url || !url.startsWith('in.digikavach.app://auth')) return;
+      try {
+        const token = await extractSupabaseTokenFromNativeUrl(url);
+        if (token) {
+          const pendingRole = localStorage.getItem('oauth_pending_user_type') || 'student';
+          const pendingLang = localStorage.getItem('oauth_pending_language') || 'en';
+          const loggedUser = await completeSupabaseLogin(token, pendingRole, pendingLang);
+          navigate(DASHBOARD_ROUTES[loggedUser.role] || '/dashboard', { replace: true });
+        }
+      } catch {
+        navigate('/login', { replace: true });
+      }
+    };
+
+    CapApp.getLaunchUrl().then((res) => handleDeepLink(res?.url)).catch(() => {});
+
+    const urlListener = CapApp.addListener('appUrlOpen', ({ url }) => {
+      handleDeepLink(url);
+    });
+
+    const backListener = CapApp.addListener('backButton', ({ canGoBack }) => {
       if (canGoBack) {
         navigate(-1);
       } else {
         CapApp.exitApp();
       }
     });
+
     return () => {
-      listenerPromise.then((handle) => handle.remove());
+      urlListener.then((handle) => handle.remove());
+      backListener.then((handle) => handle.remove());
     };
-  }, [navigate]);
+  }, [completeSupabaseLogin, navigate]);
 
   return null;
 }

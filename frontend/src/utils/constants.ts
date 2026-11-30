@@ -1,11 +1,32 @@
+import { Capacitor } from '@capacitor/core';
+
 export const APP_NAME = 'DigiKavach';
 export const APP_TAGLINE = 'Learn. Identify. Prevent. Protect.';
 export const APP_DESCRIPTION = 'AI-powered cyber safety and digital fraud awareness platform for India';
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_URL ||
-  import.meta.env.VITE_API_BASE_URL ||
-  '/api/v1';
+export const API_URL_STORAGE_KEY = 'digikavach_api_url';
+
+export function getApiBaseUrl(): string {
+  if (typeof window !== 'undefined') {
+    const customUrl = localStorage.getItem(API_URL_STORAGE_KEY)?.trim();
+    if (customUrl) {
+      return customUrl.replace(/\/+$/, '');
+    }
+  }
+  if (Capacitor.isNativePlatform()) {
+    return (
+      (import.meta.env.VITE_ANDROID_API_URL as string | undefined) ||
+      'http://10.147.243.202:8000/api/v1'
+    );
+  }
+  return (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    '/api/v1'
+  );
+}
+
+export const API_BASE_URL = getApiBaseUrl();
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English', nativeName: 'English', speechLang: 'en-IN' },

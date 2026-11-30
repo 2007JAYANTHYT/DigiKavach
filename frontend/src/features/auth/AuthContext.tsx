@@ -2,9 +2,10 @@ import { createContext, useCallback, useEffect, useMemo, useRef, useState, type 
 import type { AuthState, LoginRequest, RegisterRequest, TokenResponse, User } from '../../types/auth';
 import { exchangeSupabaseSession, loginUser, logoutUser, registerUser } from './authService';
 import { DASHBOARD_ROUTES } from '../../utils/constants';
-import { supabase } from '../../services/supabase';
+import { clearPendingOAuthFlags, initialUrlHadOAuth, supabase } from '../../services/supabase';
 
 interface AuthContextType extends AuthState {
+  oauthError: string | null;
   login: (credentials: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
   completeSupabaseLogin: (supabaseToken: string, userType?: string, language?: string) => Promise<User>;
@@ -23,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [oauthError, setOauthError] = useState<string | null>(null);
   const userRef = useRef<User | null>(null);
 
   const persistSession = useCallback((response: TokenResponse) => {
@@ -33,44 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('user', JSON.stringify(response.user));
     localStorage.setItem('access_token', response.access_token);
     localStorage.setItem('refresh_token', response.refresh_token);
+    clearPendingOAuthFlags();
+    setOauthError(null);
   }, []);
-
-  useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    const storedToken = localStorage.getItem('access_token');
-    const storedRefresh = localStorage.getItem('refresh_token');
-
-    if (storedUser && storedToken) {
-      try {
-        const parsed = JSON.parse(storedUser) as User;
-        userRef.current = parsed;
-        setUser(parsed);
-        setAccessToken(storedToken);
-        setRefreshToken(storedRefresh);
-      } catch {
-        localStorage.removeItem('user');
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-      }
-    }
-    setIsLoading(false);
-  }, []);
-
-  const login = useCallback(
-    async (credentials: LoginRequest) => {
-      const response = await loginUser(credentials);
-      persistSession(response);
-    },
-    [persistSession]
-  );
-
-  const register = useCallback(
-    async (data: RegisterRequest) => {
-      const response = await registerUser(data);
-      persistSession(response);
-    },
-    [persistSession]
-  );
 
   const completeSupabaseLogin = useCallback(
     async (supabaseToken: string, userType = 'student', language = 'en'): Promise<User> => {
@@ -92,25 +59,75 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persistSession]
   );
 
-  // Sync OAuth redirects that land on either /auth/callback or root /
+  useEffect(() => {
+    let active = true;
+
+    async function bootstrapAuth() {
+      const storedUser = localStorage.getItem('user');
+      const storedToken = localStorage.getItem('access_token');
+      const storedRefresh = localStorage.getItem('refresh_token');
+
+      if (storedUser && storedToken) {
+        try {
+          const parsed = JSON.parse(storedUser) as User;
+          userRef.current = parsed;
+          setUser(parsed);
+          setAccessToken(storedToken);
+          setRefreshToken(storedRefresh);
+          if (active) setIsLoading(false);
+          return;
+        } catch {
+          localStorage.removeItem('user');
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+        }
+      }
+
+      // Check if returning from Google OAuth (hash may already be stripped by supabase-js)
+      const pendingExchange = localStorage.getItem('oauth_pending_exchange') === '1';
+      if (supabase && (initialUrlHadOAuth || pendingExchange)) {
+        try {
+          for (let attempt = 0; attempt < 6; attempt++) {
+            const { data } = await supabase.auth.getSession();
+            if (data.session?.access_token) {
+              const role = localStorage.getItem('oauth_pending_user_type') || 'student';
+              const lang = localStorage.getItem('oauth_pending_language') || 'en';
+              await completeSupabaseLogin(data.session.access_token, role, lang);
+              break;
+            }
+            await new Promise((r) => setTimeout(r, 200));
+          }
+        } catch (err: unknown) {
+          if (active) {
+            const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+            setOauthError(detail || (err instanceof Error ? err.message : 'Google Sign-In exchange failed.'));
+          }
+        }
+      }
+
+      if (active) setIsLoading(false);
+    }
+
+    bootstrapAuth();
+    return () => {
+      active = false;
+    };
+  }, [completeSupabaseLogin]);
+
   useEffect(() => {
     if (!supabase) return;
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.access_token && !userRef.current) {
-        const hasOAuthUrlParams =
-          window.location.pathname === '/auth/callback' ||
-          window.location.hash.includes('access_token=') ||
-          window.location.search.includes('code=');
-        if (!hasOAuthUrlParams) return;
-
-        const pendingRole = localStorage.getItem('oauth_pending_user_type') || 'student';
-        const pendingLang = localStorage.getItem('oauth_pending_language') || 'en';
+      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.access_token && !userRef.current) {
+        const pendingExchange =
+          initialUrlHadOAuth || localStorage.getItem('oauth_pending_exchange') === '1';
+        if (!pendingExchange) return;
+        const role = localStorage.getItem('oauth_pending_user_type') || 'student';
+        const lang = localStorage.getItem('oauth_pending_language') || 'en';
         try {
-          await completeSupabaseLogin(session.access_token, pendingRole, pendingLang);
-          localStorage.removeItem('oauth_pending_user_type');
-          localStorage.removeItem('oauth_pending_language');
-        } catch {
-          // Handled cleanly in AuthCallback UI if on /auth/callback
+          await completeSupabaseLogin(session.access_token, role, lang);
+        } catch (err: unknown) {
+          const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+          setOauthError(detail || (err instanceof Error ? err.message : 'Google Sign-In failed.'));
         }
       }
     });
@@ -119,8 +136,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [completeSupabaseLogin]);
 
+  const login = useCallback(
+    async (credentials: LoginRequest) => {
+      const response = await loginUser(credentials);
+      persistSession(response);
+    },
+    [persistSession]
+  );
+
+  const register = useCallback(
+    async (data: RegisterRequest) => {
+      const response = await registerUser(data);
+      persistSession(response);
+    },
+    [persistSession]
+  );
+
   const logout = useCallback(() => {
     logoutUser();
+    clearPendingOAuthFlags();
     if (supabase) {
       supabase.auth.signOut().catch(() => {});
     }
@@ -128,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setAccessToken(null);
     setRefreshToken(null);
+    setOauthError(null);
     localStorage.removeItem('user');
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
@@ -145,13 +180,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshToken,
       isAuthenticated: !!user && !!accessToken,
       isLoading,
+      oauthError,
       login,
       register,
       completeSupabaseLogin,
       logout,
       getDashboardRoute,
     }),
-    [user, accessToken, refreshToken, isLoading, login, register, completeSupabaseLogin, logout, getDashboardRoute]
+    [user, accessToken, refreshToken, isLoading, oauthError, login, register, completeSupabaseLogin, logout, getDashboardRoute]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
