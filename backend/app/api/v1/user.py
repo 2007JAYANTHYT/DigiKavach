@@ -113,21 +113,23 @@ async def get_user_score(
 
 @router.get("/achievements", response_model=List[AchievementResponse])
 async def get_achievements(
+    lang: str = Query(default="en", pattern="^(en|te|hi|kn)$"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> List[AchievementResponse]:
-    items = await achievement_service.get_user_achievements(db, current_user.id)
+    items = await achievement_service.get_user_achievements(db, current_user.id, language=lang)
     return [AchievementResponse(**item) for item in items]
 
 
 @router.get("/dashboard", response_model=UserDashboardResponse)
 async def get_user_dashboard(
+    lang: str = Query(default="en", pattern="^(en|te|hi|kn)$"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> UserDashboardResponse:
     score = await progress_service.get_score(db, current_user.id)
     progress = await progress_service.get_user_progress(db, current_user.id)
-    achievements = await achievement_service.get_user_achievements(db, current_user.id)
+    achievements = await achievement_service.get_user_achievements(db, current_user.id, language=lang)
     streak = await progress_service.get_streak(db, current_user.id)
     return UserDashboardResponse(
         score=ScoreResponse.model_validate(score),

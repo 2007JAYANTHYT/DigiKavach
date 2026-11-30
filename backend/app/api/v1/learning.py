@@ -21,15 +21,36 @@ router = APIRouter(prefix="/learning", tags=["Learning"])
 
 @router.get("/categories", response_model=List[CategoryResponse])
 async def list_categories(
+    lang: str = Query(default="en", pattern="^(en|te|hi|kn)$"),
     db: AsyncSession = Depends(get_db),
     _current_user: User = Depends(get_current_user),
-) -> List[ScamCategory]:
+) -> List[CategoryResponse]:
+    from app.database.category_module_i18n import localize_category
+
     result = await db.execute(
         select(ScamCategory)
         .where(ScamCategory.is_active == True)  # noqa: E712
         .order_by(ScamCategory.display_order)
     )
-    return list(result.scalars().all())
+    categories = list(result.scalars().all())
+    if lang == "en":
+        return [CategoryResponse.model_validate(c) for c in categories]
+
+    out: list[CategoryResponse] = []
+    for c in categories:
+        loc_name, loc_desc = localize_category(c.slug, c.name, c.description, lang)
+        out.append(
+            CategoryResponse(
+                id=c.id,
+                name=loc_name,
+                slug=c.slug,
+                description=loc_desc,
+                icon=c.icon,
+                severity=c.severity,
+                display_order=c.display_order,
+            )
+        )
+    return out
 
 
 @router.get("/modules", response_model=List[ModuleResponse])

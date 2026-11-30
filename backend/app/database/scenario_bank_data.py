@@ -449,14 +449,18 @@ CATEGORY_LOCALIZED_NAMES: dict[str, dict[str, str]] = {
 
 def build_localized_module_content(lang: str, slug: str, en_name: str, en_desc: str) -> tuple[str, str]:
     """Build localized title and structured 7-section module JSON for te/hi/kn."""
+    from app.database.category_module_i18n import CATEGORY_DESCRIPTIONS_I18N, MODULE_DETAIL_I18N
+
     pack = MODULE_TRANSLATIONS[lang]
     local_name = CATEGORY_LOCALIZED_NAMES.get(slug, {}).get(lang, en_name)
+    local_desc = CATEGORY_DESCRIPTIONS_I18N.get(slug, {}).get(lang, en_desc)
+    detail = MODULE_DETAIL_I18N.get(slug, {}).get(lang, {})
     title = f"{pack['title_prefix']} {local_name}"
     payload = json.dumps(
         {
-            "what_is_this_scam": f"{local_name} ({en_name}): {en_desc}",
-            "how_does_it_work": f"{pack['how_label']} {en_desc}",
-            "realistic_example": f"{pack['example_label']} ({local_name}): {en_desc}",
+            "what_is_this_scam": detail.get("what") or f"{local_name}: {local_desc}",
+            "how_does_it_work": detail.get("how") or local_desc,
+            "realistic_example": detail.get("example") or f"{pack['example_label']}: {local_desc}",
             "warning_signs": [pack["warning_1"], pack["warning_2"], pack["warning_3"]],
             "manipulation_tactics": pack["tactics"],
             "protection_steps": [pack["protect_1"], pack["protect_2"], pack["protect_3"]],

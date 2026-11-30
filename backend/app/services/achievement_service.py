@@ -13,8 +13,10 @@ from app.models.progress import CyberSafetyScore, UserProgress
 from app.models.quiz import QuizAttempt
 
 
-async def get_user_achievements(db: AsyncSession, user_id: str) -> List[dict]:
+async def get_user_achievements(db: AsyncSession, user_id: str, language: str = "en") -> List[dict]:
     """Return all achievements with an ``earned_at`` if the user has them."""
+    from app.database.features_i18n import localize_achievement
+
     result = await db.execute(select(Achievement))
     achievements = list(result.scalars().all())
 
@@ -25,10 +27,11 @@ async def get_user_achievements(db: AsyncSession, user_id: str) -> List[dict]:
 
     out = []
     for a in achievements:
+        loc_name, loc_desc = localize_achievement(a.name, a.description, language)
         out.append({
             "id": a.id,
-            "name": a.name,
-            "description": a.description,
+            "name": loc_name,
+            "description": loc_desc,
             "icon": a.icon,
             "points": a.points,
             "earned_at": earned_map.get(a.id),

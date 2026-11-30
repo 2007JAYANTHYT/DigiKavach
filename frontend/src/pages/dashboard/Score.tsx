@@ -4,6 +4,7 @@ import { BookOpen, TrendingUp } from 'lucide-react';
 import api from '../../services/api';
 import { ENDPOINTS } from '../../services/endpoints';
 import type { DashboardData } from '../../types/features';
+import { useLanguage } from '../../hooks/useLanguage';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import { Card, CardBody } from '../../components/ui/Card';
 import { Alert } from '../../components/ui/Alert';
@@ -11,23 +12,22 @@ import { Progress, Spinner } from '../../components/ui/Progress';
 import { Button } from '../../components/ui/Button';
 
 export function Score() {
+  const { language, t } = useLanguage();
   const { data, isLoading } = useQuery<DashboardData>({
-    queryKey: ['user-dashboard'],
-    queryFn: async () => (await api.get(ENDPOINTS.USERS.DASHBOARD)).data,
+    queryKey: ['user-dashboard', language],
+    queryFn: async () => (await api.get(`${ENDPOINTS.USERS.DASHBOARD}?lang=${language}`)).data,
   });
 
   return (
     <DashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f1f3d]">Educational Cyber Safety Score</h1>
-          <p className="text-sm text-slate-600">
-            Measured from your actual quiz accuracy, Scam Lab performance, and completed Academy modules.
-          </p>
+          <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('score.title')}</h1>
+          <p className="text-sm text-slate-600">{t('score.subtitle')}</p>
         </div>
 
-        <Alert variant="warning" title="Educational Performance Only">
-          This score measures your training progress on DigiKavach. It does not audit or guarantee the real-world security of your bank accounts or devices.
+        <Alert variant="warning" title={t('score.disclaimerTitle')}>
+          {t('score.disclaimerBody')}
         </Alert>
 
         {isLoading ? (
@@ -38,30 +38,32 @@ export function Score() {
               <CardBody className="space-y-3">
                 <div className="flex items-center gap-2 text-[#bac8ff]">
                   <TrendingUp className="h-5 w-5" />
-                  <span className="text-xs font-bold uppercase tracking-wider">Overall Score</span>
+                  <span className="text-xs font-bold uppercase tracking-wider">{t('score.overallScore')}</span>
                 </div>
                 <p className="text-5xl font-black">{Math.round(data?.score.overall_score || 0)} / 100</p>
                 <p className="text-sm text-slate-300">
-                  Level {data?.score.level || 1} • {data?.score.total_points || 0} Total Points
+                  {t('score.levelTotal')
+                    .replace('{level}', String(data?.score.level || 1))
+                    .replace('{points}', String(data?.score.total_points || 0))}
                 </p>
               </CardBody>
             </Card>
 
             <Card>
               <CardBody className="space-y-4">
-                <h2 className="font-bold text-[#0f1f3d]">Performance Breakdown</h2>
-                <Progress value={data?.score.quiz_score || 0} label="Quiz Accuracy (40% weight)" />
-                <Progress value={data?.score.simulation_score || 0} label="Scam Lab Accuracy (30% weight)" />
+                <h2 className="font-bold text-[#0f1f3d]">{t('score.breakdownTitle')}</h2>
+                <Progress value={data?.score.quiz_score || 0} label={t('score.quizWeight')} />
+                <Progress value={data?.score.simulation_score || 0} label={t('score.simWeight')} />
                 <Progress
                   value={data?.score.modules_completed || 0}
                   max={20}
-                  label={`Academy Modules (${data?.score.modules_completed || 0}/20)`}
+                  label={t('score.academyModules').replace('{done}', String(data?.score.modules_completed || 0))}
                 />
                 <div className="pt-2">
                   <Link to="/dashboard/academy">
                     <Button size="sm" variant="outline">
                       <BookOpen className="h-4 w-4" />
-                      Continue Learning
+                      {t('score.continueLearning')}
                     </Button>
                   </Link>
                 </div>

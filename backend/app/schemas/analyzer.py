@@ -22,6 +22,7 @@ class AnalyzeRequest(BaseModel):
         default=False,
         description="Explicit user consent before transmitting redacted content to an external AI provider.",
     )
+    language: str = Field(default="en", pattern="^(en|te|hi|kn)$")
 
 
 class RuleMatch(BaseModel):

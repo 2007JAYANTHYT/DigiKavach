@@ -6,11 +6,13 @@ import { Alert } from '../components/ui/Alert';
 import { Spinner } from '../components/ui/Spinner';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../features/auth/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import { initialUrlOAuthError, supabase } from '../services/supabase';
 import { DASHBOARD_ROUTES } from '../utils/constants';
 
 export function AuthCallback() {
   const { completeSupabaseLogin, isAuthenticated, getDashboardRoute, oauthError } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [error, setError] = useState(initialUrlOAuthError || '');
 
@@ -89,11 +91,11 @@ export function AuthCallback() {
           <CardBody className="text-center space-y-4">
             {error ? (
               <>
-                <Alert variant="error" title="Google Sign-In Error">
+                <Alert variant="error" title={t('authExtra.callbackErrorTitle')}>
                   {error}
                 </Alert>
                 <Link to="/login">
-                  <Button variant="outline">Back to Sign In</Button>
+                  <Button variant="outline">{t('authExtra.backToSignIn')}</Button>
                 </Link>
               </>
             ) : (

@@ -36,6 +36,7 @@ class QuizAttemptRequest(BaseModel):
     category_id: Optional[str] = None
     responses: List[QuizResponseItem] = Field(min_length=1)
     time_taken_seconds: int = Field(default=0, ge=0)
+    language: str = Field(default="en", pattern="^(en|te|hi|kn)$")
 
 
 class QuizFeedbackItem(BaseModel):

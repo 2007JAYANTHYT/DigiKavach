@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import en from '../translations/en.json';
+import te from '../translations/te.json';
+import hi from '../translations/hi.json';
+import kn from '../translations/kn.json';
 import App from '../App';
 
 describe('DigiKavach App Routing & Multilingual UI', () => {
@@ -58,5 +62,41 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
     fireEvent.click(dayBtn);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(JSON.parse(localStorage.getItem('theme') || '""')).toBe('light');
+  });
+
+  it('keeps full 4-language translation key parity across Academy, Scam Lab, Quiz, Analyzer, Rewards, and Achievements', () => {
+    const packs = { en, te, hi, kn };
+    const requiredSections = [
+      'academy',
+      'scamLab',
+      'quiz',
+      'analyzer',
+      'rewards',
+      'achievements',
+      'score',
+      'settings',
+      'profile',
+      'theme',
+      'sidebar',
+      'difficulty',
+      'featuresPage',
+      'aboutPage',
+      'privacyPage',
+      'termsPage',
+    ] as const;
+
+    for (const sec of requiredSections) {
+      const enKeys = Object.keys(en[sec]).sort();
+      for (const [langCode, pack] of Object.entries(packs)) {
+        const langObj = pack[sec] as Record<string, string>;
+        expect(Object.keys(langObj).sort(), `${langCode}.${sec}`).toEqual(enKeys);
+        for (const k of enKeys) {
+          expect(langObj[k].trim().length, `${langCode}.${sec}.${k}`).toBeGreaterThan(0);
+          if (langCode !== 'en' && !['sampleScamText', 'sampleSafeText', 'ptsPrefix', 'ofLabel'].includes(k)) {
+            expect(langObj[k], `${langCode}.${sec}.${k} should be translated`).not.toBe((en[sec] as Record<string, string>)[k]);
+          }
+        }
+      }
+    }
   });
 });

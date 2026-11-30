@@ -13,24 +13,24 @@ import { Alert } from '../../components/ui/Alert';
 
 export function Dashboard() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
 
   const { data, isLoading } = useQuery<DashboardData>({
-    queryKey: ['user-dashboard'],
+    queryKey: ['user-dashboard', language],
     queryFn: async () => {
-      const res = await api.get(ENDPOINTS.USERS.DASHBOARD);
+      const res = await api.get(`${ENDPOINTS.USERS.DASHBOARD}?lang=${language}`);
       return res.data;
     },
   });
 
   const tools = [
-    { to: '/dashboard/academy', title: t('nav.academy'), desc: 'Explore 20 scam categories & guides', icon: BookOpen },
-    { to: '/dashboard/scam-lab', title: t('nav.scamLab'), desc: 'Practice with fictional scam scenarios', icon: FlaskConical },
-    { to: '/dashboard/analyzer', title: t('nav.analyzer'), desc: 'Check suspicious messages safely', icon: Bot },
-    { to: '/dashboard/quiz', title: t('nav.quiz'), desc: 'Test your knowledge & get feedback', icon: HelpCircle },
-    { to: '/dashboard/score', title: t('nav.score'), desc: 'View detailed learning performance', icon: TrendingUp },
-    { to: '/dashboard/rewards', title: t('nav.rewards'), desc: 'Claim daily coins, badges & certificates', icon: Gift },
-    { to: '/dashboard/emergency', title: t('nav.emergency'), desc: 'Call 1930 or report at cybercrime.gov.in', icon: PhoneCall, danger: true },
+    { to: '/dashboard/academy', title: t('nav.academy'), desc: t('dashboard.descAcademy'), icon: BookOpen },
+    { to: '/dashboard/scam-lab', title: t('nav.scamLab'), desc: t('dashboard.descScamLab'), icon: FlaskConical },
+    { to: '/dashboard/analyzer', title: t('nav.analyzer'), desc: t('dashboard.descAnalyzer'), icon: Bot },
+    { to: '/dashboard/quiz', title: t('nav.quiz'), desc: t('dashboard.descQuiz'), icon: HelpCircle },
+    { to: '/dashboard/score', title: t('nav.score'), desc: t('dashboard.descScore'), icon: TrendingUp },
+    { to: '/dashboard/rewards', title: t('nav.rewards'), desc: t('dashboard.descRewards'), icon: Gift },
+    { to: '/dashboard/emergency', title: t('nav.emergency'), desc: t('dashboard.descEmergency'), icon: PhoneCall, danger: true },
   ];
 
   return (
@@ -39,7 +39,7 @@ export function Dashboard() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-[#0f1f3d]">
-              {t('dashboard.welcome')}, {user?.name || 'Learner'}
+              {t('dashboard.welcome')}, {user?.name || t('dashboard.learnerFallback')}
             </h1>
             <p className="text-sm text-slate-600">{t('app.tagline')}</p>
           </div>
@@ -56,7 +56,9 @@ export function Dashboard() {
                     {t('dashboard.scoreLabel')}
                   </p>
                   <p className="text-4xl font-extrabold">{Math.round(data?.score.overall_score || 0)}/100</p>
-                  <p className="text-xs text-slate-300">Level {data?.score.level || 1} • {data?.score.total_points || 0} pts</p>
+                  <p className="text-xs text-slate-300">
+                    {t('dashboard.levelPrefix')} {data?.score.level || 1} • {data?.score.total_points || 0} {t('dashboard.ptsLabel')}
+                  </p>
                 </CardBody>
               </Card>
 
@@ -76,7 +78,9 @@ export function Dashboard() {
                     {t('dashboard.quizAvg')}
                   </p>
                   <p className="text-3xl font-bold text-[#0f1f3d]">{Math.round(data?.score.quiz_score || 0)}%</p>
-                  <p className="text-xs text-slate-500">Simulation avg: {Math.round(data?.score.simulation_score || 0)}%</p>
+                  <p className="text-xs text-slate-500">
+                    {t('dashboard.simAvgLabel')} {Math.round(data?.score.simulation_score || 0)}%
+                  </p>
                 </CardBody>
               </Card>
 
@@ -91,7 +95,7 @@ export function Dashboard() {
                   </div>
                   <p className="text-xs text-slate-500">
                     <Award className="inline h-3.5 w-3.5 mr-1 text-[#3b5bdb]" />
-                    {(data?.achievements || []).filter((a) => a.earned_at).length} badges earned
+                    {(data?.achievements || []).filter((a) => a.earned_at).length} {t('dashboard.badgesEarnedLabel')}
                   </p>
                 </CardBody>
               </Card>

@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, FlaskConical, ShieldCheck, XCircle } from 
 import api from '../../services/api';
 import { ENDPOINTS } from '../../services/endpoints';
 import type { SimulationAttemptResult, SimulationPayload, SimulationScenario } from '../../types/features';
+import { useLanguage } from '../../hooks/useLanguage';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import { Card, CardBody } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -20,14 +21,15 @@ function parseScenario(raw: string): SimulationPayload | null {
 }
 
 export function ScamLab() {
+  const { language, t } = useLanguage();
   const queryClient = useQueryClient();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedAction, setSelectedAction] = useState<string>('');
   const [result, setResult] = useState<SimulationAttemptResult | null>(null);
 
   const { data: scenarios = [], isLoading } = useQuery<SimulationScenario[]>({
-    queryKey: ['simulations'],
-    queryFn: async () => (await api.get(ENDPOINTS.SIMULATIONS.LIST)).data,
+    queryKey: ['simulations', language],
+    queryFn: async () => (await api.get(`${ENDPOINTS.SIMULATIONS.LIST}?lang=${language}`)).data,
   });
 
   const activeScenario = scenarios.find((s) => s.id === activeId) || scenarios[0] || null;
@@ -52,22 +54,18 @@ export function ScamLab() {
     <DashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f1f3d]">Scam Lab — Interactive Simulator</h1>
-          <p className="text-sm text-slate-600">
-            Practice spotting realistic fictional scam situations safely. Never uses real bank accounts or real credentials.
-          </p>
+          <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('scamLab.title')}</h1>
+          <p className="text-sm text-slate-600">{t('scamLab.subtitle')}</p>
         </div>
 
-        <Alert variant="info">
-          All messages below are 100% fictional training simulations designed for cybersecurity awareness.
-        </Alert>
+        <Alert variant="info">{t('scamLab.disclaimer')}</Alert>
 
         {isLoading ? (
           <Spinner />
         ) : (
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Scenarios</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">{t('scamLab.scenarios')}</h2>
               {scenarios.map((s) => (
                 <button
                   key={s.id}
@@ -80,8 +78,10 @@ export function ScamLab() {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <Badge variant="info">{s.difficulty}</Badge>
-                    <span className="text-xs font-semibold text-slate-600">+{s.points} pts</span>
+                    <Badge variant="info">{t(`difficulty.${s.difficulty}`)}</Badge>
+                    <span className="text-xs font-semibold text-slate-600">
+                      {t('scamLab.ptsPrefix')}{s.points} {t('scamLab.ptsUnit')}
+                    </span>
                   </div>
                   <p className="font-bold text-sm text-[#0f1f3d]">{s.title}</p>
                   <p className="text-xs text-slate-600 mt-1">{s.description}</p>
@@ -103,13 +103,13 @@ export function ScamLab() {
 
                     <div className="rounded-2xl border-2 border-slate-300 bg-slate-900 p-5 text-white space-y-2">
                       <p className="text-xs uppercase tracking-wider text-slate-400">
-                        Simulated Sender: {payload.sender}
+                        {t('scamLab.simulatedSender')} {payload.sender}
                       </p>
                       <p className="text-base leading-relaxed font-medium">{payload.fictional_message}</p>
                     </div>
 
                     <div className="space-y-3">
-                      <p className="font-semibold text-[#0f1f3d]">How should you respond?</p>
+                      <p className="font-semibold text-[#0f1f3d]">{t('scamLab.howRespond')}</p>
                       {payload.choices.map((choice) => (
                         <button
                           key={choice.action}
@@ -140,7 +140,7 @@ export function ScamLab() {
                         }
                       >
                         <ShieldCheck className="h-5 w-5" />
-                        Evaluate My Response
+                        {t('scamLab.evaluateBtn')}
                       </Button>
                     ) : (
                       <div
@@ -152,18 +152,20 @@ export function ScamLab() {
                           {result.is_correct ? (
                             <>
                               <CheckCircle2 className="h-6 w-6 text-emerald-700" />
-                              <span className="text-emerald-900">Great catch! (+{result.score} points)</span>
+                              <span className="text-emerald-900">
+                                {t('scamLab.greatCatch')} (+{result.score} {t('scamLab.pointsLabel')})
+                              </span>
                             </>
                           ) : (
                             <>
                               <XCircle className="h-6 w-6 text-red-700" />
-                              <span className="text-red-900">Risky choice — that falls into the scam trap.</span>
+                              <span className="text-red-900">{t('scamLab.riskyChoice')}</span>
                             </>
                           )}
                         </div>
                         <p className="text-sm text-slate-800">
                           <AlertTriangle className="inline h-4 w-4 mr-1 text-amber-600" />
-                          <strong>Why:</strong> {payload.explanation}
+                          <strong>{t('scamLab.whyLabel')}</strong> {payload.explanation}
                         </p>
                       </div>
                     )}

@@ -142,8 +142,10 @@ def redact_sensitive_pii(text: str) -> str:
     return redacted
 
 
-def run_rule_engine(message: str) -> tuple[RiskLevel, List[RuleMatch], List[str], float]:
+def run_rule_engine(message: str, language: str = "en") -> tuple[RiskLevel, List[RuleMatch], List[str], float]:
     """Run all deterministic rules against the message text."""
+    from app.database.features_i18n import ANALYZER_RULES_I18N, ANALYZER_STRINGS_I18N
+
     text = message.strip()
     if len(text) < 4:
         return RiskLevel.UNKNOWN, [], [], 0.3
@@ -153,17 +155,26 @@ def run_rule_engine(message: str) -> tuple[RiskLevel, List[RuleMatch], List[str]
 
     for rule in RULES:
         if re.search(rule["pattern"], text, re.IGNORECASE):
+            r_name = rule["name"]
+            r_label = r_name
+            r_desc = rule["description"]
+            r_expl = rule["explanation"]
+            if language != "en":
+                loc = ANALYZER_RULES_I18N.get(r_name, {}).get(language)
+                if loc:
+                    r_label, r_desc, r_expl = loc
             matches.append(
                 RuleMatch(
-                    rule=rule["name"],
-                    description=rule["description"],
+                    rule=r_label,
+                    description=r_desc,
                     severity=rule["severity"],
                 )
             )
-            analysis_notes.append(rule["explanation"])
+            analysis_notes.append(r_expl)
 
     if not matches:
-        return RiskLevel.LOW, matches, ["No known scam keywords or coercion patterns matched."], 0.75
+        no_ind = ANALYZER_STRINGS_I18N.get(language, ANALYZER_STRINGS_I18N["en"])["no_indicators"]
+        return RiskLevel.LOW, matches, [no_ind], 0.75
 
     high_count = sum(1 for m in matches if m.severity == "high")
     if high_count >= 2 or (high_count == 1 and len(matches) >= 3):
@@ -191,8 +202,10 @@ PROVIDER_DEFAULT_URLS = {
 }
 
 
-async def call_cloud_ai(redacted_message: str) -> Optional[str]:
+async def call_cloud_ai(redacted_message: str, language: str = "en") -> Optional[str]:
     """Call the configured AI provider (defaults to NVIDIA NIM API) with redacted content."""
+    from app.database.features_i18n import ANALYZER_STRINGS_I18N
+
     if not settings.AI_API_KEY:
         return None
 
@@ -204,15 +217,21 @@ async def call_cloud_ai(redacted_message: str) -> Optional[str]:
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
+    lang_name = ANALYZER_STRINGS_I18N.get(language, ANALYZER_STRINGS_I18N["en"])["ai_lang_name"]
+    sys_prompt = (
+        f"{SYSTEM_PROMPT} Respond clearly in {lang_name}."
+        if language != "en"
+        else SYSTEM_PROMPT
+    )
     # Strip any tag spoofing attempts inside untrusted text
     sanitized = redacted_message.replace("<UNTRUSTED_DATA>", "").replace("</UNTRUSTED_DATA>", "")
     payload = {
         "model": settings.AI_MODEL,
         "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": sys_prompt},
             {"role": "user", "content": f"<UNTRUSTED_DATA>\n{sanitized}\n</UNTRUSTED_DATA>"},
         ],
-        "max_tokens": 250,
+        "max_tokens": 300,
         "temperature": 0.2,
     }
 
@@ -230,41 +249,58 @@ async def call_cloud_ai(redacted_message: str) -> Optional[str]:
 
 async def analyze_message(req: AnalyzeRequest) -> AnalyzeResponse:
     """Analyze a message using rules + consent-gated cloud AI. Never logs or stores raw messages."""
-    risk_level, matches, analysis_notes, confidence = run_rule_engine(req.message)
+    from app.database.features_i18n import (
+        ANALYZER_RECOMMENDATIONS_I18N,
+        ANALYZER_RISK_LABELS,
+        ANALYZER_STRINGS_I18N,
+        ANALYZER_VERIFICATION_STEPS_I18N,
+    )
+
+    lang = req.language if req.language in ("en", "te", "hi", "kn") else "en"
+    risk_level, matches, analysis_notes, confidence = run_rule_engine(req.message, language=lang)
 
     ai_text: Optional[str] = None
     analysis_mode = "rule_based"
     if req.consent_external_ai and settings.AI_API_KEY:
         redacted = redact_sensitive_pii(req.message)
-        ai_text = await call_cloud_ai(redacted)
+        ai_text = await call_cloud_ai(redacted, language=lang)
         if ai_text:
             analysis_mode = "hybrid_ai"
 
-    summary = _build_summary(risk_level, matches)
+    summary = _build_summary(risk_level, matches, language=lang)
     warning_signs = [m.description for m in matches]
-    recommendations = RECOMMENDATIONS.get(risk_level, RECOMMENDATIONS[RiskLevel.LOW])
+    recommendations = ANALYZER_RECOMMENDATIONS_I18N.get(risk_level.value, ANALYZER_RECOMMENDATIONS_I18N["low"]).get(
+        lang, RECOMMENDATIONS.get(risk_level, RECOMMENDATIONS[RiskLevel.LOW])
+    )
+    risk_label = ANALYZER_RISK_LABELS.get(risk_level.value, {}).get(lang, RISK_LABELS[risk_level])
+    verif_steps = ANALYZER_VERIFICATION_STEPS_I18N.get(lang, VERIFICATION_STEPS)
+    disclaimer = ANALYZER_STRINGS_I18N.get(lang, ANALYZER_STRINGS_I18N["en"])["disclaimer"]
 
     return AnalyzeResponse(
         risk_level=risk_level,
-        risk_label=RISK_LABELS[risk_level],
+        risk_label=risk_label,
         confidence=confidence,
         summary=summary,
         warning_signs=warning_signs,
         matched_rules=matches,
         message_analysis=analysis_notes,
         recommended_actions=recommendations,
-        verification_steps=VERIFICATION_STEPS,
+        verification_steps=verif_steps,
         ai_analysis=ai_text,
         analysis_mode=analysis_mode,
+        disclaimer=disclaimer,
     )
 
 
-def _build_summary(risk_level: RiskLevel, matches: List[RuleMatch]) -> str:
+def _build_summary(risk_level: RiskLevel, matches: List[RuleMatch], language: str = "en") -> str:
+    from app.database.features_i18n import ANALYZER_STRINGS_I18N
+
+    strings = ANALYZER_STRINGS_I18N.get(language, ANALYZER_STRINGS_I18N["en"])
     if risk_level == RiskLevel.UNKNOWN:
-        return "Unable to determine risk reliably from the submitted snippet. Verify independently."
+        return strings["summary_unknown"]
     if risk_level == RiskLevel.LOW:
-        return "Low suspicion: no common scam indicators were matched, though caution is still advised."
+        return strings["summary_low"]
     indicators = ", ".join(m.rule.replace("_", " ") for m in matches[:3])
     if risk_level == RiskLevel.HIGH:
-        return f"High suspicion: strong scam indicators detected ({indicators}). Do not click links or share details."
-    return f"Moderate suspicion: potential scam indicators detected ({indicators}). Verify through official channels."
+        return strings["summary_high"].format(indicators=indicators)
+    return strings["summary_moderate"].format(indicators=indicators)

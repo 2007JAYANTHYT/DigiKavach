@@ -15,7 +15,7 @@ import { Spinner } from '../../components/ui/Progress';
 import { formatDate } from '../../utils/helpers';
 
 export function Quiz() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const queryClient = useQueryClient();
   const [categoryId, setCategoryId] = useState('');
   const [difficulty, setDifficulty] = useState('');
@@ -25,8 +25,8 @@ export function Quiz() {
   const [startedAt, setStartedAt] = useState<number>(() => Date.now());
 
   const { data: categories = [] } = useQuery<Category[]>({
-    queryKey: ['learning-categories'],
-    queryFn: async () => (await api.get(ENDPOINTS.LEARNING.CATEGORIES)).data,
+    queryKey: ['learning-categories', language],
+    queryFn: async () => (await api.get(`${ENDPOINTS.LEARNING.CATEGORIES}?lang=${language}`)).data,
   });
 
   const { data: questions = [], isLoading } = useQuery<QuizQuestion[]>({
@@ -57,6 +57,7 @@ export function Quiz() {
           category_id: categoryId || null,
           responses,
           time_taken_seconds: seconds,
+          language,
         })
       ).data;
     },
@@ -81,19 +82,17 @@ export function Quiz() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#0f1f3d]">Cyber Safety Quiz Center</h1>
-            <p className="text-sm text-slate-600">
-              100+ database-backed questions across 20 scam categories with instant feedback.
-            </p>
+            <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('quiz.title')}</h1>
+            <p className="text-sm text-slate-600">{t('quiz.subtitle')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => resetAttempt(true)}>
               <Shuffle className="h-4 w-4" />
-              Random Challenge
+              {t('quiz.randomChallenge')}
             </Button>
             {result && (
               <Button variant="secondary" onClick={() => resetAttempt(false)}>
-                Retake Quiz
+                {t('quiz.retakeQuiz')}
               </Button>
             )}
           </div>
@@ -101,14 +100,14 @@ export function Quiz() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Filter by Scam Category"
+            label={t('quiz.filterCategory')}
             value={categoryId}
             onChange={(e) => {
               setCategoryId(e.target.value);
               resetAttempt(false);
             }}
           >
-            <option value="">All 20 Categories</option>
+            <option value="">{t('quiz.allCategories')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -117,17 +116,17 @@ export function Quiz() {
           </Select>
 
           <Select
-            label="Filter by Difficulty"
+            label={t('quiz.filterDifficulty')}
             value={difficulty}
             onChange={(e) => {
               setDifficulty(e.target.value);
               resetAttempt(false);
             }}
           >
-            <option value="">All Levels</option>
-            <option value="beginner">Beginner</option>
-            <option value="intermediate">Intermediate</option>
-            <option value="advanced">Advanced</option>
+            <option value="">{t('quiz.allLevels')}</option>
+            <option value="beginner">{t('difficulty.beginner')}</option>
+            <option value="intermediate">{t('difficulty.intermediate')}</option>
+            <option value="advanced">{t('difficulty.advanced')}</option>
           </Select>
         </div>
 
@@ -135,10 +134,10 @@ export function Quiz() {
           <Card className="border-2 border-[#3b5bdb] bg-[#f0f4ff]">
             <CardBody className="space-y-2">
               <h2 className="text-xl font-bold text-[#0f1f3d]">
-                Result: {result.correct_answers} / {result.total_questions} Correct ({Math.round(result.score)}%)
+                {t('quiz.resultLabel')} {result.correct_answers} / {result.total_questions} {t('quiz.correctWord')} ({Math.round(result.score)}%)
               </h2>
               <p className="text-sm text-slate-700">
-                Completed in {result.time_taken_seconds}s. Review the explanations for each question below.
+                {t('quiz.completedIn').replace('{seconds}', String(result.time_taken_seconds))}
               </p>
             </CardBody>
           </Card>
@@ -155,9 +154,9 @@ export function Quiz() {
                   <CardBody className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                        Question {idx + 1} of {questions.length}
+                        {t('quiz.questionLabel')} {idx + 1} {t('quiz.ofLabel')} {questions.length}
                       </span>
-                      <Badge variant="info">{q.difficulty}</Badge>
+                      <Badge variant="info">{t(`difficulty.${q.difficulty}`)}</Badge>
                     </div>
                     <p className="font-semibold text-[#0f1f3d] flex items-start gap-2">
                       <HelpCircle className="h-5 w-5 text-[#3b5bdb] shrink-0 mt-0.5" />
@@ -212,7 +211,7 @@ export function Quiz() {
                 isLoading={submitMutation.isPending}
                 onClick={() => submitMutation.mutate()}
               >
-                Submit Quiz ({answeredCount}/{questions.length} answered)
+                {t('quiz.submitQuiz')} ({answeredCount}/{questions.length} {t('quiz.answeredWord')})
               </Button>
             )}
           </div>
@@ -223,7 +222,7 @@ export function Quiz() {
             <CardBody className="space-y-3">
               <h2 className="text-lg font-bold text-[#0f1f3d] flex items-center gap-2">
                 <History className="h-5 w-5 text-[#3b5bdb]" />
-                Previous Quiz Attempts
+                {t('quiz.prevAttempts')}
               </h2>
               <div className="divide-y divide-slate-100 text-sm">
                 {history.slice(0, 5).map((item) => (

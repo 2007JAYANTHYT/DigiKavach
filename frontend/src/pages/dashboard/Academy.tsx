@@ -25,15 +25,15 @@ function parseModuleContent(raw: string): ModuleContentSections | null {
 }
 
 export function Academy() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const queryClient = useQueryClient();
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [activeModule, setActiveModule] = useState<Module | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState('');
 
   const { data: categories = [], isLoading: catsLoading } = useQuery<Category[]>({
-    queryKey: ['learning-categories'],
-    queryFn: async () => (await api.get(ENDPOINTS.LEARNING.CATEGORIES)).data,
+    queryKey: ['learning-categories', language],
+    queryFn: async () => (await api.get(`${ENDPOINTS.LEARNING.CATEGORIES}?lang=${language}`)).data,
   });
 
   const { data: modules = [], isLoading: modsLoading } = useQuery<Module[]>({
@@ -59,96 +59,99 @@ export function Academy() {
     mutationFn: async (moduleId: string) =>
       (await api.post(ENDPOINTS.LEARNING.PROGRESS, { module_id: moduleId, progress_percent: 100, completed: true })).data,
     onSuccess: () => {
-      setFeedbackMsg('Module marked complete! Your Cyber Safety Score has been updated.');
+      setFeedbackMsg(t('academy.markedComplete'));
       queryClient.invalidateQueries({ queryKey: ['user-progress'] });
       queryClient.invalidateQueries({ queryKey: ['user-dashboard'] });
     },
   });
 
   const sections = activeModule ? parseModuleContent(activeModule.content) : null;
+  const displayedModule = activeModule ? (modules.find((m) => m.id === activeModule.id) || activeModule) : null;
+  const displayedSections = displayedModule ? parseModuleContent(displayedModule.content) : sections;
+  const diffLabel = (d: string) => t(`difficulty.${d}`);
 
   return (
     <DashboardLayout>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#0f1f3d]">Cyber Safety Academy</h1>
+            <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('academy.title')}</h1>
             <p className="text-sm text-slate-600">
-              Explore structured educational guides across {categories.length || 20} digital fraud categories.
+              {t('academy.subtitlePrefix')} {categories.length || 20} {t('academy.subtitleSuffix')}
             </p>
           </div>
-          {activeModule && (
+          {displayedModule && (
             <Button variant="outline" onClick={() => { setActiveModule(null); setFeedbackMsg(''); }}>
-              Back to All Modules
+              {t('academy.backToAll')}
             </Button>
           )}
         </div>
 
         {feedbackMsg && <Alert variant="success">{feedbackMsg}</Alert>}
 
-        {activeModule ? (
+        {displayedModule ? (
           <Card>
             <CardBody className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <Badge variant="info">{activeModule.difficulty}</Badge>
+                    <Badge variant="info">{diffLabel(displayedModule.difficulty)}</Badge>
                     <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                      <Clock className="h-3.5 w-3.5" /> {activeModule.duration_minutes} min
+                      <Clock className="h-3.5 w-3.5" /> {displayedModule.duration_minutes} {t('academy.min')}
                     </span>
-                    {completedSet.has(activeModule.id) && <Badge variant="success">Completed</Badge>}
+                    {completedSet.has(displayedModule.id) && <Badge variant="success">{t('academy.completed')}</Badge>}
                   </div>
-                  <h2 className="text-2xl font-bold text-[#0f1f3d]">{activeModule.title}</h2>
+                  <h2 className="text-2xl font-bold text-[#0f1f3d]">{displayedModule.title}</h2>
                 </div>
                 <Button
-                  variant={completedSet.has(activeModule.id) ? 'outline' : 'primary'}
+                  variant={completedSet.has(displayedModule.id) ? 'outline' : 'primary'}
                   isLoading={completeMutation.isPending}
-                  onClick={() => completeMutation.mutate(activeModule.id)}
+                  onClick={() => completeMutation.mutate(displayedModule.id)}
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  {completedSet.has(activeModule.id) ? 'Completed' : 'Mark Module Complete'}
+                  {completedSet.has(displayedModule.id) ? t('academy.completed') : t('academy.markComplete')}
                 </Button>
               </div>
 
-              {sections ? (
+              {displayedSections ? (
                 <div className="grid gap-5">
                   <div className="space-y-1.5">
-                    <h3 className="font-bold text-[#0f1f3d]">1. What is this scam?</h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">{sections.what_is_this_scam}</p>
+                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec1')}</h3>
+                    <p className="text-sm text-slate-700 leading-relaxed">{displayedSections.what_is_this_scam}</p>
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="font-bold text-[#0f1f3d]">2. How does it work?</h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">{sections.how_does_it_work}</p>
+                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec2')}</h3>
+                    <p className="text-sm text-slate-700 leading-relaxed">{displayedSections.how_does_it_work}</p>
                   </div>
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1">
-                    <h3 className="font-bold text-amber-950 text-sm">3. Realistic Fictional Example</h3>
-                    <p className="text-sm text-amber-900">{sections.realistic_example}</p>
+                    <h3 className="font-bold text-amber-950 text-sm">{t('academy.sec3')}</h3>
+                    <p className="text-sm text-amber-900">{displayedSections.realistic_example}</p>
                   </div>
                   <div className="space-y-2">
-                    <h3 className="font-bold text-[#0f1f3d]">4. Common Warning Signs</h3>
+                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec4')}</h3>
                     <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
-                      {sections.warning_signs.map((w, i) => <li key={i}>{w}</li>)}
+                      {displayedSections.warning_signs.map((w, i) => <li key={i}>{w}</li>)}
                     </ul>
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="font-bold text-[#0f1f3d]">5. How Scammers Manipulate Victims</h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">{sections.manipulation_tactics}</p>
+                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec5')}</h3>
+                    <p className="text-sm text-slate-700 leading-relaxed">{displayedSections.manipulation_tactics}</p>
                   </div>
                   <div className="space-y-2">
-                    <h3 className="font-bold text-[#0f1f3d]">6. How to Protect Yourself</h3>
+                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec6')}</h3>
                     <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
-                      {sections.protection_steps.map((p, i) => <li key={i}>{p}</li>)}
+                      {displayedSections.protection_steps.map((p, i) => <li key={i}>{p}</li>)}
                     </ul>
                   </div>
                   <div className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-2">
-                    <h3 className="font-bold text-red-950 text-sm">7. What to Do If Targeted or Affected</h3>
+                    <h3 className="font-bold text-red-950 text-sm">{t('academy.sec7')}</h3>
                     <ul className="list-disc pl-5 space-y-1 text-sm text-red-900">
-                      {sections.victim_steps.map((v, i) => <li key={i}>{v}</li>)}
+                      {displayedSections.victim_steps.map((v, i) => <li key={i}>{v}</li>)}
                     </ul>
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-slate-700 whitespace-pre-line">{activeModule.content}</p>
+                <p className="text-sm text-slate-700 whitespace-pre-line">{displayedModule.content}</p>
               )}
             </CardBody>
           </Card>
@@ -167,7 +170,7 @@ export function Academy() {
                       : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  All Categories ({categories.length})
+                  {t('academy.allCategories')} ({categories.length})
                 </button>
                 {categories.map((cat) => (
                   <button
@@ -198,9 +201,9 @@ export function Academy() {
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <Badge variant={done ? 'success' : 'info'}>
-                              {done ? 'Completed' : mod.difficulty}
+                              {done ? t('academy.completed') : diffLabel(mod.difficulty)}
                             </Badge>
-                            <span className="text-xs text-slate-500">{mod.duration_minutes} min</span>
+                            <span className="text-xs text-slate-500">{mod.duration_minutes} {t('academy.min')}</span>
                           </div>
                           <h2 className="text-lg font-bold text-[#0f1f3d] flex items-start gap-2">
                             <BookOpen className="h-5 w-5 text-[#3b5bdb] shrink-0 mt-0.5" />
@@ -209,7 +212,7 @@ export function Academy() {
                         </div>
                         <Button variant="outline" onClick={() => setActiveModule(mod)}>
                           <ShieldAlert className="h-4 w-4" />
-                          Open Lesson
+                          {t('academy.openLesson')}
                         </Button>
                       </CardBody>
                     </Card>

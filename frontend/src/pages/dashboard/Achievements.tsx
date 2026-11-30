@@ -3,6 +3,7 @@ import { Award, CheckCircle2, Lock, Trophy } from 'lucide-react';
 import api from '../../services/api';
 import { ENDPOINTS } from '../../services/endpoints';
 import type { AchievementItem, LeaderboardEntry } from '../../types/features';
+import { useLanguage } from '../../hooks/useLanguage';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import { Card, CardBody } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -10,9 +11,11 @@ import { Spinner } from '../../components/ui/Progress';
 import { formatDate } from '../../utils/helpers';
 
 export function Achievements() {
+  const { language, t } = useLanguage();
+
   const { data: achievements = [], isLoading: achLoading } = useQuery<AchievementItem[]>({
-    queryKey: ['achievements'],
-    queryFn: async () => (await api.get(ENDPOINTS.USERS.ACHIEVEMENTS)).data,
+    queryKey: ['achievements', language],
+    queryFn: async () => (await api.get(`${ENDPOINTS.USERS.ACHIEVEMENTS}?lang=${language}`)).data,
   });
 
   const { data: leaderboard = [], isLoading: lbLoading } = useQuery<LeaderboardEntry[]>({
@@ -24,16 +27,14 @@ export function Achievements() {
     <DashboardLayout>
       <div className="space-y-8">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f1f3d]">Achievements & Community Leaderboard</h1>
-          <p className="text-sm text-slate-600">
-            Earn badges by completing modules, quizzes, and Scam Lab simulations. Display names are masked for privacy.
-          </p>
+          <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('achievements.title')}</h1>
+          <p className="text-sm text-slate-600">{t('achievements.subtitle')}</p>
         </div>
 
         <section className="space-y-4">
           <h2 className="text-lg font-bold text-[#0f1f3d] flex items-center gap-2">
             <Award className="h-5 w-5 text-[#3b5bdb]" />
-            Your Badges
+            {t('achievements.yourBadges')}
           </h2>
           {achLoading ? (
             <Spinner />
@@ -50,13 +51,13 @@ export function Achievements() {
                         ) : (
                           <Lock className="h-5 w-5 text-slate-400" />
                         )}
-                        <Badge variant={earned ? 'success' : 'default'}>+{a.points} pts</Badge>
+                        <Badge variant={earned ? 'success' : 'default'}>+{a.points} {t('achievements.ptsUnit')}</Badge>
                       </div>
                       <h3 className="font-bold text-[#0f1f3d]">{a.name}</h3>
                       <p className="text-xs text-slate-600">{a.description}</p>
                       {a.earned_at && (
                         <p className="text-xs font-medium text-emerald-700">
-                          Earned {formatDate(a.earned_at)}
+                          {t('achievements.earnedLabel')} {formatDate(a.earned_at)}
                         </p>
                       )}
                     </CardBody>
@@ -70,7 +71,7 @@ export function Achievements() {
         <section className="space-y-4">
           <h2 className="text-lg font-bold text-[#0f1f3d] flex items-center gap-2">
             <Trophy className="h-5 w-5 text-amber-500" />
-            Privacy-Safe Leaderboard
+            {t('achievements.leaderboardTitle')}
           </h2>
           {lbLoading ? (
             <Spinner />
@@ -80,11 +81,11 @@ export function Achievements() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
                     <tr>
-                      <th className="px-6 py-3">Rank</th>
-                      <th className="px-6 py-3">Learner</th>
-                      <th className="px-6 py-3">Level</th>
-                      <th className="px-6 py-3">Safety Score</th>
-                      <th className="px-6 py-3">Points</th>
+                      <th className="px-6 py-3">{t('achievements.colRank')}</th>
+                      <th className="px-6 py-3">{t('achievements.colLearner')}</th>
+                      <th className="px-6 py-3">{t('achievements.colLevel')}</th>
+                      <th className="px-6 py-3">{t('achievements.colScore')}</th>
+                      <th className="px-6 py-3">{t('achievements.colPoints')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -92,9 +93,9 @@ export function Achievements() {
                       <tr key={row.rank} className={row.is_current_user ? 'bg-[#f0f4ff] font-semibold' : ''}>
                         <td className="px-6 py-3">#{row.rank}</td>
                         <td className="px-6 py-3">
-                          {row.display_name} {row.is_current_user && <Badge variant="info">You</Badge>}
+                          {row.display_name} {row.is_current_user && <Badge variant="info">{t('achievements.youBadge')}</Badge>}
                         </td>
-                        <td className="px-6 py-3">Lv. {row.level}</td>
+                        <td className="px-6 py-3">{t('achievements.lvPrefix')} {row.level}</td>
                         <td className="px-6 py-3">{Math.round(row.overall_score)}/100</td>
                         <td className="px-6 py-3 font-bold text-[#0f1f3d]">{row.total_points}</td>
                       </tr>

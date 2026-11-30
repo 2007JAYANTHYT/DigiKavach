@@ -11,25 +11,23 @@ export function Footer() {
           <div className="space-y-3">
             <DigiKavachLogo size="md" inverted />
             <p className="text-sm text-slate-300">{t('app.tagline')}</p>
-            <p className="text-xs text-slate-400">
-              Educational digital safety & fraud awareness platform. Not affiliated with any bank or government agency.
-            </p>
+            <p className="text-xs text-slate-400">{t('footer.eduDisclaimer')}</p>
           </div>
           <div className="space-y-2 text-sm">
-            <p className="font-semibold text-white">Platform</p>
+            <p className="font-semibold text-white">{t('footer.platformTitle')}</p>
             <ul className="space-y-1.5 text-slate-300">
               <li><Link to="/features" className="hover:text-white">{t('nav.features')}</Link></li>
               <li><Link to="/about" className="hover:text-white">{t('nav.about')}</Link></li>
               <li><Link to="/emergency" className="hover:text-white">{t('nav.emergency')}</Link></li>
-              <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
-              <li><Link to="/terms" className="hover:text-white">Terms & Disclaimers</Link></li>
+              <li><Link to="/privacy" className="hover:text-white">{t('footer.privacyPolicy')}</Link></li>
+              <li><Link to="/terms" className="hover:text-white">{t('footer.termsDisclaimers')}</Link></li>
             </ul>
           </div>
           <div className="space-y-2 text-sm">
-            <p className="font-semibold text-white">Official India Resources</p>
-            <p className="text-slate-300">National Cyber Crime Helpline: <strong className="text-white">1930</strong></p>
+            <p className="font-semibold text-white">{t('footer.officialTitle')}</p>
+            <p className="text-slate-300">{t('footer.helplineText')} <strong className="text-white">1930</strong></p>
             <p className="text-slate-300">
-              Portal:{' '}
+              {t('footer.portalLabel')}{' '}
               <a
                 href="https://cybercrime.gov.in/"
                 target="_blank"

@@ -39,11 +39,11 @@ export function Login() {
     setError('');
 
     if (!isValidEmail(email)) {
-      setError('Please enter a valid email address.');
+      setError(t('authExtra.invalidEmail'));
       return;
     }
     if (!password) {
-      setError('Please enter your password.');
+      setError(t('authExtra.enterPassword'));
       return;
     }
 
@@ -60,7 +60,7 @@ export function Login() {
       }
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(detail || 'Invalid email or password.');
+      setError(detail || t('authExtra.invalidCreds'));
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +107,7 @@ export function Login() {
               </Button>
             </form>
 
-            <GoogleAuthButton label="Sign in with Google" onError={setError} />
+            <GoogleAuthButton label={t('authExtra.googleSignIn')} onError={setError} />
 
             <p className="text-center text-sm text-slate-600">
               {t('auth.noAccount')}{' '}
@@ -119,13 +119,13 @@ export function Login() {
             {isNative && (
               <div className="border-t border-slate-200 dark:border-[#1f3358] pt-4 space-y-2">
                 <Input
-                  label="Backend API URL (Android)"
+                  label={t('authExtra.backendUrlLabel')}
                   value={serverUrl}
                   onChange={(e) => {
                     setServerUrl(e.target.value);
                     setServerSaved(false);
                   }}
-                  helperText={`Cloud default: ${DEFAULT_CLOUD_ANDROID_API_URL}`}
+                  helperText={`${t('authExtra.cloudDefaultLabel')} ${DEFAULT_CLOUD_ANDROID_API_URL}`}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <Button
@@ -137,7 +137,7 @@ export function Login() {
                       setServerSaved(true);
                     }}
                   >
-                    {serverSaved ? 'Server URL Saved' : 'Save Backend URL'}
+                    {serverSaved ? t('authExtra.serverSaved') : t('authExtra.saveServerBtn')}
                   </Button>
                   <Button
                     size="sm"
@@ -149,7 +149,7 @@ export function Login() {
                       setServerSaved(true);
                     }}
                   >
-                    Use Cloud URL
+                    {t('authExtra.useCloudBtn')}
                   </Button>
                 </div>
               </div>

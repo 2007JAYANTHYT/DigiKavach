@@ -63,15 +63,21 @@ async def can_claim_daily_bonus(db: AsyncSession, user_id: str) -> bool:
     return latest.created_at.date() < today
 
 
-async def claim_daily_bonus(db: AsyncSession, user_id: str) -> dict:
+async def claim_daily_bonus(db: AsyncSession, user_id: str, language: str = "en") -> dict:
+    from app.database.features_i18n import REWARD_ERRORS_I18N
+
     if not await can_claim_daily_bonus(db, user_id):
-        raise ValueError("Daily bonus already claimed today. Come back tomorrow!")
+        msg = REWARD_ERRORS_I18N["daily_already_claimed"].get(
+            language, REWARD_ERRORS_I18N["daily_already_claimed"]["en"]
+        )
+        raise ValueError(msg)
     tx = await grant_coins(db, user_id, 15, "Daily Cyber Safety Check-In Bonus", "daily_bonus")
     balance = await get_wallet_balance(db, user_id)
     return {"awarded": tx.amount, "balance": balance, "transaction_id": tx.id}
 
 
-async def get_wallet_summary(db: AsyncSession, user_id: str) -> dict:
+async def get_wallet_summary(db: AsyncSession, user_id: str, language: str = "en") -> dict:
+    from app.database.features_i18n import localize_reward_item, localize_reward_tx_reason
     balance = await get_wallet_balance(db, user_id)
 
     earned = (
@@ -131,9 +137,10 @@ async def get_wallet_summary(db: AsyncSession, user_id: str) -> dict:
             {
                 "id": item.id,
                 "slug": item.slug,
-                "title": item.title,
-                "description": item.description,
+                "title": localize_reward_item(item.slug, item.title, item.description, item.category, language)[0],
+                "description": localize_reward_item(item.slug, item.title, item.description, item.category, language)[1],
                 "category": item.category,
+                "category_label": localize_reward_item(item.slug, item.title, item.description, item.category, language)[2],
                 "cost_points": item.cost_points,
                 "min_level": item.min_level,
                 "icon": item.icon,
@@ -147,7 +154,7 @@ async def get_wallet_summary(db: AsyncSession, user_id: str) -> dict:
             {
                 "id": t.id,
                 "amount": t.amount,
-                "reason": t.reason,
+                "reason": localize_reward_tx_reason(t.reason, language),
                 "source_type": t.source_type,
                 "created_at": t.created_at,
             }
@@ -156,14 +163,16 @@ async def get_wallet_summary(db: AsyncSession, user_id: str) -> dict:
     }
 
 
-async def redeem_reward(db: AsyncSession, user_id: str, reward_id: str) -> dict:
+async def redeem_reward(db: AsyncSession, user_id: str, reward_id: str, language: str = "en") -> dict:
+    from app.database.features_i18n import REWARD_ERRORS_I18N, localize_reward_item
+
     item = (
         await db.execute(
             select(RewardItem).where(RewardItem.id == reward_id, RewardItem.is_active == True)  # noqa: E712
         )
     ).scalar_one_or_none()
     if not item:
-        raise LookupError("Reward item not found")
+        raise LookupError(REWARD_ERRORS_I18N["not_found"].get(language, "Reward item not found"))
 
     existing = (
         await db.execute(
@@ -174,17 +183,29 @@ async def redeem_reward(db: AsyncSession, user_id: str, reward_id: str) -> dict:
         )
     ).scalar_one_or_none()
     if existing:
-        raise ValueError("You have already unlocked this reward")
+        raise ValueError(REWARD_ERRORS_I18N["already_unlocked"].get(language, "You have already unlocked this reward"))
 
     score_row = (
         await db.execute(select(CyberSafetyScore).where(CyberSafetyScore.user_id == user_id))
     ).scalar_one_or_none()
     level = score_row.level if score_row else 1
     if level < item.min_level:
+        if language == "te":
+            raise ValueError(f"ఈ రివార్డు కోసం లెవల్ {item.min_level} అవసరం (ప్రస్తుతం లెవల్ {level})")
+        if language == "hi":
+            raise ValueError(f"इसे अनलॉक करने के लिए लेवल {item.min_level} आवश्यक है (वर्तमान लेवल {level})")
+        if language == "kn":
+            raise ValueError(f"ಇದನ್ನು ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಹಂತ {item.min_level} ಅಗತ್ಯವಿದೆ (ಪ್ರಸ್ತುತ ಹಂತ {level})")
         raise ValueError(f"Level {item.min_level} required to unlock this reward (currently Level {level})")
 
     balance = await get_wallet_balance(db, user_id)
     if balance < item.cost_points:
+        if language == "te":
+            raise ValueError(f"సరిపోను కవచ్ కాయిన్లు లేవు ({balance} ఉన్నాయి, {item.cost_points} అవసరం)")
+        if language == "hi":
+            raise ValueError(f"पर्याप्त कवच कॉइन नहीं हैं ({balance} उपलब्ध, {item.cost_points} आवश्यक)")
+        if language == "kn":
+            raise ValueError(f"ಸಾಕಷ್ಟು ಕವಚ್ ನಾಣ್ಯಗಳಿಲ್ಲ ({balance} ಲಭ್ಯ, {item.cost_points} ಅಗತ್ಯ)")
         raise ValueError(f"Insufficient Kavach Coins ({balance} available, {item.cost_points} required)")
 
     prefix = "DK-CERT" if item.category == "certificate" else "DK-RWD"
@@ -208,9 +229,10 @@ async def redeem_reward(db: AsyncSession, user_id: str, reward_id: str) -> dict:
     await db.refresh(claim)
 
     new_balance = await get_wallet_balance(db, user_id)
+    loc_title, _, _ = localize_reward_item(item.slug, item.title, item.description, item.category, language)
     return {
         "reward_id": item.id,
-        "title": item.title,
+        "title": loc_title,
         "category": item.category,
         "claim_code": claim.claim_code,
         "points_spent": claim.points_spent,

@@ -34,11 +34,11 @@ export function Register() {
     setError('');
 
     if (!name.trim()) {
-      setError('Full name is required.');
+      setError(t('authExtra.nameRequired'));
       return;
     }
     if (!isValidEmail(email)) {
-      setError('Please enter a valid email address.');
+      setError(t('authExtra.invalidEmail'));
       return;
     }
     const pwdCheck = validatePassword(password);
@@ -47,7 +47,7 @@ export function Register() {
       return;
     }
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(t('authExtra.passwordsMismatch'));
       return;
     }
 
@@ -64,7 +64,7 @@ export function Register() {
       navigate(DASHBOARD_ROUTES[userType] || '/dashboard', { replace: true });
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(detail || 'Registration failed. Please verify your details.');
+      setError(detail || t('authExtra.registerFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -112,7 +112,11 @@ export function Register() {
                 >
                   {USER_TYPES.map((u) => (
                     <option key={u.value} value={u.value}>
-                      {u.label}
+                      {u.value === 'senior'
+                        ? t('authExtra.roleSenior')
+                        : u.value === 'general'
+                          ? t('authExtra.roleGeneral')
+                          : t('authExtra.roleStudent')}
                     </option>
                   ))}
                 </Select>
@@ -134,7 +138,7 @@ export function Register() {
                 label={t('auth.password')}
                 type="password"
                 name="password"
-                helperText="Minimum 8 chars with uppercase, lowercase, and a digit"
+                helperText={t('authExtra.pwdHint')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -153,7 +157,7 @@ export function Register() {
             </form>
 
             <GoogleAuthButton
-              label="Continue with Google"
+              label={t('authExtra.googleContinue')}
               userType={userType}
               language={prefLang}
               onError={setError}

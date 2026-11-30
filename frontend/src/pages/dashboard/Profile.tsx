@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../features/auth/useAuth';
+import { useLanguage } from '../../hooks/useLanguage';
 import api from '../../services/api';
 import { ENDPOINTS } from '../../services/endpoints';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
@@ -19,6 +20,7 @@ interface ProfileData {
 
 export function Profile() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [city, setCity] = useState('');
   const [stateName, setStateName] = useState('');
   const [ageGroup, setAgeGroup] = useState('');
@@ -51,35 +53,44 @@ export function Profile() {
     updateMutation.mutate();
   };
 
+  const roleLabel =
+    user?.role === 'senior'
+      ? t('authExtra.roleSenior')
+      : user?.role === 'general'
+        ? t('authExtra.roleGeneral')
+        : user?.role === 'admin'
+          ? t('authExtra.roleAdmin')
+          : t('authExtra.roleStudent');
+
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-2xl space-y-6">
-        <h1 className="text-2xl font-bold text-[#0f1f3d]">Your Profile</h1>
+        <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('profile.title')}</h1>
 
-        {saved && <Alert variant="success">Profile updated successfully.</Alert>}
+        {saved && <Alert variant="success">{t('profile.savedMsg')}</Alert>}
 
         <Card>
           <CardBody className="space-y-4">
             <div className="grid gap-2 border-b border-slate-100 pb-4 text-sm">
-              <p><strong>Name:</strong> {user?.name}</p>
-              <p><strong>Email:</strong> {user?.email}</p>
-              <p><strong>Role:</strong> {user?.role}</p>
+              <p><strong>{t('profile.nameLabel')}</strong> {user?.name}</p>
+              <p><strong>{t('profile.emailLabel')}</strong> {user?.email}</p>
+              <p><strong>{t('profile.roleLabel')}</strong> {roleLabel}</p>
             </div>
 
             {isLoading ? (
               <Spinner />
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
-                <Input label="City (Optional)" value={city} onChange={(e) => setCity(e.target.value)} />
-                <Input label="State (Optional)" value={stateName} onChange={(e) => setStateName(e.target.value)} />
+                <Input label={t('profile.cityLabel')} value={city} onChange={(e) => setCity(e.target.value)} />
+                <Input label={t('profile.stateLabel')} value={stateName} onChange={(e) => setStateName(e.target.value)} />
                 <Input
-                  label="Age Group (Optional)"
-                  placeholder="e.g., 18-24, 25-40, 60+"
+                  label={t('profile.ageGroupLabel')}
+                  placeholder={t('profile.agePlaceholder')}
                   value={ageGroup}
                   onChange={(e) => setAgeGroup(e.target.value)}
                 />
                 <Button type="submit" isLoading={updateMutation.isPending}>
-                  Save Profile
+                  {t('profile.saveBtn')}
                 </Button>
               </form>
             )}

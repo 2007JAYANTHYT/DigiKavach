@@ -17,7 +17,7 @@ from app.models.achievement import Achievement
 from app.models.admin import ApplicationSetting
 from app.models.learning import LearningContentTranslation, LearningModule, ScamCategory
 from app.models.progress import CyberSafetyScore, LearningStreak
-from app.models.quiz import QuizOption, QuizQuestion
+from app.models.quiz import QuizOption, QuizQuestion, QuizQuestionTranslation
 from app.models.rewards import RewardItem
 from app.models.simulation import SimulationScenario
 from app.models.user import Role, User, UserProfile
@@ -118,6 +118,12 @@ async def _is_baseline_seeded(db: AsyncSession) -> bool:
     if not setting_val or "CyberShield India" in setting_val:
         return False
 
+    i18n_res = await db.execute(
+        select(ApplicationSetting.value).where(ApplicationSetting.key == "seed_i18n_version")
+    )
+    if i18n_res.scalar_one_or_none() != "v2":
+        return False
+
     return True
 
 
@@ -160,9 +166,10 @@ async def seed_database(db: AsyncSession) -> None:
     existing_mods = {
         m.slug: m for m in (await db.execute(select(LearningModule))).scalars().all()
     }
-    existing_tr_pairs = set(
-        (await db.execute(select(LearningContentTranslation.module_id, LearningContentTranslation.language))).all()
-    )
+    existing_trs = {
+        (tr.module_id, tr.language): tr
+        for tr in (await db.execute(select(LearningContentTranslation))).scalars().all()
+    }
 
     cat_by_slug: dict[str, ScamCategory] = {}
     new_cats: list[ScamCategory] = []
@@ -202,8 +209,9 @@ async def seed_database(db: AsyncSession) -> None:
             new_mods.append(mod)
 
         for lang in ("te", "hi", "kn"):
-            if (mod.id, lang) not in existing_tr_pairs:
-                tr_title, tr_content = build_localized_module_content(lang, slug, name, desc)
+            tr_title, tr_content = build_localized_module_content(lang, slug, name, desc)
+            existing_tr = existing_trs.get((mod.id, lang))
+            if existing_tr is None:
                 new_trs.append(
                     LearningContentTranslation(
                         module_id=mod.id,
@@ -212,6 +220,9 @@ async def seed_database(db: AsyncSession) -> None:
                         content=tr_content,
                     )
                 )
+            elif existing_tr.title != tr_title or existing_tr.content != tr_content:
+                existing_tr.title = tr_title
+                existing_tr.content = tr_content
 
     if new_cats:
         db.add_all(new_cats)
@@ -387,6 +398,47 @@ async def seed_database(db: AsyncSession) -> None:
                     is_active=True,
                 )
             )
+
+    from app.database.quiz_i18n import QUIZ_I18N
+
+    # Seed QuizQuestionTranslation rows when missing
+    all_questions = (await db.execute(select(QuizQuestion))).scalars().all()
+    existing_qqt = {
+        (row[0], row[1])
+        for row in (await db.execute(select(QuizQuestionTranslation.question_id, QuizQuestionTranslation.language))).all()
+    }
+    new_qqt: list[QuizQuestionTranslation] = []
+    for qq in all_questions:
+        tr_langs = QUIZ_I18N.get(qq.question_text)
+        if not tr_langs:
+            continue
+        for lang in ("te", "hi", "kn"):
+            if (qq.id, lang) not in existing_qqt and lang in tr_langs:
+                new_qqt.append(
+                    QuizQuestionTranslation(
+                        question_id=qq.id,
+                        language=lang,
+                        question_text=tr_langs[lang]["q"],
+                        explanation=tr_langs[lang]["e"],
+                    )
+                )
+    if new_qqt:
+        db.add_all(new_qqt)
+
+    # Mark i18n seed version so serverless cold starts stay fast once upgraded
+    i18n_setting = (
+        await db.execute(select(ApplicationSetting).where(ApplicationSetting.key == "seed_i18n_version"))
+    ).scalar_one_or_none()
+    if i18n_setting is None:
+        db.add(
+            ApplicationSetting(
+                key="seed_i18n_version",
+                value="v2",
+                description="Version stamp for complete 4-language content translations",
+            )
+        )
+    else:
+        i18n_setting.value = "v2"
 
     await db.commit()
 

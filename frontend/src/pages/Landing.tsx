@@ -23,33 +23,33 @@ export function Landing() {
   const capabilities = [
     {
       icon: BookOpen,
-      title: 'Cyber Safety Academy',
-      desc: '20 structured fraud categories covering UPI, QR codes, OTP theft, digital arrest, and SIM swap scams.',
+      title: t('landingExtra.capAcademyTitle'),
+      desc: t('landingExtra.capAcademyDesc'),
     },
     {
       icon: FlaskConical,
-      title: 'Interactive Scam Lab',
-      desc: 'Practice spotting fictional scam messages, phishing SMS, and social engineering traps safely.',
+      title: t('landingExtra.capLabTitle'),
+      desc: t('landingExtra.capLabDesc'),
     },
     {
       icon: Bot,
-      title: 'Consent-First AI Analyzer',
-      desc: 'Paste suspicious messages for rule-based and optional AI analysis without storing your raw messages.',
+      title: t('landingExtra.capAnalyzerTitle'),
+      desc: t('landingExtra.capAnalyzerDesc'),
     },
     {
       icon: HelpCircle,
-      title: 'Quiz & Safety Score',
-      desc: 'Test your knowledge across categories and track measurable learning improvement over time.',
+      title: t('landingExtra.capQuizTitle'),
+      desc: t('landingExtra.capQuizDesc'),
     },
     {
       icon: ShieldAlert,
-      title: 'Senior Citizen Protection Mode',
-      desc: 'Simplified, high-contrast layout with extra-large buttons and voice guidance in 4 Indian languages.',
+      title: t('landingExtra.capSeniorTitle'),
+      desc: t('landingExtra.capSeniorDesc'),
     },
     {
       icon: PhoneCall,
-      title: 'Emergency Response Guide',
-      desc: 'Instant access to India Helpline 1930, cybercrime.gov.in, and step-by-step action checklists.',
+      title: t('landingExtra.capEmergencyTitle'),
+      desc: t('landingExtra.capEmergencyDesc'),
     },
   ];
 
@@ -92,7 +92,7 @@ export function Landing() {
                 Digi<span className="text-[#74c0fc]">Kavach</span>
               </p>
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#bac8ff]">
-                Cyber Armor • India
+                {t('landingExtra.shieldSub')}
               </p>
               <p className="text-xs text-slate-300">{t('app.tagline')}</p>
             </div>
@@ -101,19 +101,19 @@ export function Landing() {
           <div className="mt-14 grid gap-4 sm:grid-cols-4 border-t border-white/15 pt-8 text-sm">
             <div>
               <p className="text-2xl font-bold text-white">20</p>
-              <p className="text-slate-300">Digital Scam Categories</p>
+              <p className="text-slate-300">{t('landingExtra.statCats')}</p>
             </div>
             <div>
               <p className="text-2xl font-bold text-white">4</p>
-              <p className="text-slate-300">Indian Languages (EN, TE, HI, KN)</p>
+              <p className="text-slate-300">{t('landingExtra.statLangs')}</p>
             </div>
             <div>
               <p className="text-2xl font-bold text-white">1930</p>
-              <p className="text-slate-300">Official Cyber Helpline Guide</p>
+              <p className="text-slate-300">{t('landingExtra.statHelpline')}</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-white">0 Raw Storage</p>
-              <p className="text-slate-300">Privacy-First Message Analysis</p>
+              <p className="text-2xl font-bold text-white">{t('landingExtra.statPrivacyValue')}</p>
+              <p className="text-slate-300">{t('landingExtra.statPrivacyLabel')}</p>
             </div>
           </div>
         </div>
@@ -122,10 +122,8 @@ export function Landing() {
       {/* Capabilities */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="mb-10 max-w-2xl">
-          <h2 className="text-3xl font-bold text-[#0f1f3d]">Practical Cyber Defense Training</h2>
-          <p className="mt-2 text-slate-600">
-            Built around real Indian fraud patterns — learn by doing, not just reading static articles.
-          </p>
+          <h2 className="text-3xl font-bold text-[#0f1f3d]">{t('landingExtra.sectionTitle')}</h2>
+          <p className="mt-2 text-slate-600">{t('landingExtra.sectionSubtitle')}</p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

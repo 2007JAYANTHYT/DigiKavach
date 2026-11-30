@@ -40,14 +40,17 @@ async def get_questions(
     questions = list(result.scalars().unique().all())
 
     out: list[QuizQuestionResponse] = []
+    from app.database.quiz_i18n import localize_quiz_question
+
     for q in questions:
-        q_text = q.question_text
-        if language != "en":
+        sorted_opts = sorted(q.options, key=lambda o: o.display_order)
+        en_opts = [o.option_text for o in sorted_opts]
+        q_text, _exp, loc_opts = localize_quiz_question(q.question_text, q.explanation, en_opts, language)
+        if language != "en" and q_text == q.question_text:
             for tr in q.translations:
                 if tr.language == language:
                     q_text = tr.question_text
                     break
-        sorted_opts = sorted(q.options, key=lambda o: o.display_order)
         out.append(
             QuizQuestionResponse(
                 id=q.id,
@@ -58,10 +61,10 @@ async def get_questions(
                 options=[
                     QuizOptionResponse(
                         id=o.id,
-                        option_text=o.option_text,
+                        option_text=loc_opts[idx] if idx < len(loc_opts) else o.option_text,
                         display_order=o.display_order,
                     )
-                    for o in sorted_opts
+                    for idx, o in enumerate(sorted_opts)
                 ],
             )
         )
@@ -73,6 +76,8 @@ async def submit_attempt(
     user_id: str,
     req: QuizAttemptRequest,
 ) -> QuizAttemptResponse:
+    from app.database.quiz_i18n import localize_quiz_question
+
     correct = 0
     total = len(req.responses)
     response_models: list[QuizResponse] = []
@@ -111,7 +116,12 @@ async def submit_attempt(
                 selected_option_id=item.selected_option_id,
                 correct_option_id=correct_opt.id if correct_opt else None,
                 is_correct=is_correct,
-                explanation=question.explanation,
+                explanation=localize_quiz_question(
+                    question.question_text,
+                    question.explanation,
+                    [],
+                    req.language,
+                )[1],
             )
         )
 

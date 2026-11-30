@@ -1,5 +1,6 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
+import { useLanguage } from '../hooks/useLanguage';
 import { cn } from '../utils/helpers';
 
 interface ThemeToggleProps {
@@ -10,7 +11,8 @@ interface ThemeToggleProps {
 
 export function ThemeToggle({ compact = false, large = false, className }: ThemeToggleProps) {
   const { isDark, toggleTheme } = useTheme();
-  const label = isDark ? 'Switch to Day Mode' : 'Switch to Night Mode';
+  const { t } = useLanguage();
+  const label = isDark ? t('theme.toDay') : t('theme.toNight');
 
   return (
     <button
@@ -42,7 +44,7 @@ export function ThemeToggle({ compact = false, large = false, className }: Theme
           />
         )}
       </span>
-      <span>{isDark ? 'Day' : 'Night'}</span>
+      <span>{isDark ? t('theme.day') : t('theme.night')}</span>
     </button>
   );
 }
