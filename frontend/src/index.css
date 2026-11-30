@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-50: #f0f4ff;
+  --color-navy-100: #dbe4ff;
+  --color-navy-200: #bac8ff;
+  --color-navy-300: #91a7ff;
+  --color-navy-400: #748ffc;
+  --color-navy-500: #4c6ef5;
+  --color-navy-600: #3b5bdb;
+  --color-navy-700: #364fc7;
+  --color-navy-800: #1e3a5f;
+  --color-navy-900: #0f1f3d;
+  --color-danger: #e03131;
+  --color-danger-light: #fce4e4;
+  --color-warning: #f59f00;
+  --color-warning-light: #fff3cd;
+  --color-success: #2f9e44;
+  --color-success-light: #d3f9d8;
+  --color-info: #1c7ed6;
+  --color-info-light: #d0ebff;
+}
+
+/* Base styles */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Senior mode global size increases */
+.senior-mode {
+  font-size: 1.25rem;
+  line-height: 1.75;
+}
+
+.senior-mode h1 { font-size: 2.5rem; }
+.senior-mode h2 { font-size: 2rem; }
+.senior-mode h3 { font-size: 1.75rem; }
+.senior-mode button { min-height: 3.5rem; font-size: 1.25rem; }
+.senior-mode input, .senior-mode select { min-height: 3.5rem; font-size: 1.25rem; }
+
+/* Focus outline for accessibility */
+*:focus-visible {
+  outline: 3px solid var(--color-navy-500);
+  outline-offset: 2px;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #a1a1a1; }

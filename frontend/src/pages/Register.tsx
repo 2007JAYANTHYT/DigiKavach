@@ -1,0 +1,173 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { PublicLayout } from '../layouts/PublicLayout';
+import { Card, CardBody } from '../components/ui/Card';
+import { Input } from '../components/ui/Input';
+import { Select } from '../components/ui/Select';
+import { Button } from '../components/ui/Button';
+import { Alert } from '../components/ui/Alert';
+import { DigiKavachLogo } from '../components/DigiKavachLogo';
+import { GoogleAuthButton } from '../components/GoogleAuthButton';
+import { useAuth } from '../features/auth/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
+import { DASHBOARD_ROUTES, SUPPORTED_LANGUAGES, USER_TYPES } from '../utils/constants';
+import { isValidEmail, validatePassword } from '../utils/helpers';
+import type { UserRole } from '../types/auth';
+import type { SupportedLanguage } from '../types/common';
+
+export function Register() {
+  const { register } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
+  const navigate = useNavigate();
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [userType, setUserType] = useState<UserRole>('student');
+  const [prefLang, setPrefLang] = useState<SupportedLanguage>(language);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!name.trim()) {
+      setError('Full name is required.');
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    const pwdCheck = validatePassword(password);
+    if (!pwdCheck.valid) {
+      setError(pwdCheck.errors[0]);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await register({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        user_type: userType,
+        language: prefLang,
+      });
+      setLanguage(prefLang);
+      navigate(DASHBOARD_ROUTES[userType] || '/dashboard', { replace: true });
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setError(detail || 'Registration failed. Please verify your details.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <PublicLayout>
+      <div className="mx-auto max-w-lg px-4 py-12 sm:px-6">
+        <Card>
+          <CardBody className="space-y-6">
+            <div className="text-center space-y-2">
+              <div className="flex justify-center">
+                <DigiKavachLogo size="lg" showText={false} />
+              </div>
+              <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('auth.registerTitle')}</h1>
+              <p className="text-sm text-slate-600">{t('auth.registerSubtitle')}</p>
+            </div>
+
+            {error && <Alert variant="error">{error}</Alert>}
+
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <Input
+                label={t('auth.name')}
+                name="name"
+                placeholder="e.g., Ananya Reddy"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+              <Input
+                label={t('auth.email')}
+                type="email"
+                name="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Select
+                  label={t('auth.userType')}
+                  name="user_type"
+                  value={userType}
+                  onChange={(e) => setUserType(e.target.value as UserRole)}
+                >
+                  {USER_TYPES.map((u) => (
+                    <option key={u.value} value={u.value}>
+                      {u.label}
+                    </option>
+                  ))}
+                </Select>
+
+                <Select
+                  label={t('auth.language')}
+                  name="language"
+                  value={prefLang}
+                  onChange={(e) => setPrefLang(e.target.value as SupportedLanguage)}
+                >
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.nativeName} ({l.name})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Input
+                label={t('auth.password')}
+                type="password"
+                name="password"
+                helperText="Minimum 8 chars with uppercase, lowercase, and a digit"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <Input
+                label={t('auth.confirmPassword')}
+                type="password"
+                name="confirmPassword"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+              <Button type="submit" className="w-full" size="lg" isLoading={submitting}>
+                {t('auth.createAccount')}
+              </Button>
+            </form>
+
+            <GoogleAuthButton
+              label="Continue with Google"
+              userType={userType}
+              language={prefLang}
+              onError={setError}
+            />
+
+            <p className="text-center text-sm text-slate-600">
+              {t('auth.hasAccount')}{' '}
+              <Link to="/login" className="font-semibold text-[#3b5bdb] hover:underline">
+                {t('auth.signIn')}
+              </Link>
+            </p>
+          </CardBody>
+        </Card>
+      </div>
+    </PublicLayout>
+  );
+}

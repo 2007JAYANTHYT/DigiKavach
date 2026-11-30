@@ -1,0 +1,31 @@
+export const APP_NAME = 'DigiKavach';
+export const APP_TAGLINE = 'Learn. Identify. Prevent. Protect.';
+export const APP_DESCRIPTION = 'AI-powered cyber safety and digital fraud awareness platform for India';
+
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  '/api/v1';
+
+export const SUPPORTED_LANGUAGES = [
+  { code: 'en', name: 'English', nativeName: 'English', speechLang: 'en-IN' },
+  { code: 'te', name: 'Telugu', nativeName: 'తెలుగు', speechLang: 'te-IN' },
+  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', speechLang: 'hi-IN' },
+  { code: 'kn', name: 'Kannada', nativeName: 'ಕನ್ನಡ', speechLang: 'kn-IN' },
+] as const;
+
+export const USER_TYPES = [
+  { value: 'student', label: 'Student', description: 'College or school learner building cyber awareness' },
+  { value: 'senior', label: 'Senior Citizen', description: 'Simplified, voice-guided protection mode' },
+  { value: 'general', label: 'General User', description: 'Everyday smartphone and UPI safety' },
+] as const;
+
+export const EMERGENCY_HELPLINE = '1930';
+export const CYBERCRIME_PORTAL = 'https://cybercrime.gov.in/';
+
+export const DASHBOARD_ROUTES: Record<string, string> = {
+  student: '/dashboard',
+  general: '/dashboard',
+  senior: '/senior',
+  admin: '/admin',
+};

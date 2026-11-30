@@ -1,0 +1,96 @@
+{
+  "app": {
+    "name": "DigiKavach",
+    "tagline": "Learn. Identify. Prevent. Protect.",
+    "subtitle": "AI-Powered Cyber Safety & Digital Fraud Awareness Platform"
+  },
+  "nav": {
+    "home": "Home",
+    "features": "Features",
+    "about": "About",
+    "emergency": "Emergency 1930",
+    "login": "Sign In",
+    "register": "Get Started",
+    "logout": "Sign Out",
+    "dashboard": "Dashboard",
+    "academy": "Cyber Academy",
+    "scamLab": "Scam Lab",
+    "analyzer": "AI Scam Analyzer",
+    "quiz": "Quiz Center",
+    "score": "Safety Score",
+    "achievements": "Achievements",
+    "rewards": "Rewards Center",
+    "profile": "Profile",
+    "settings": "Settings",
+    "seniorMode": "Senior Citizen Mode",
+    "admin": "Admin Console"
+  },
+  "landing": {
+    "heroBadge": "Digital Fraud Awareness for India",
+    "heroTitle": "Recognize Scams Before They Harm You.",
+    "heroDesc": "Interactive simulations, 20 structured scam guides, consent-first AI message analysis, and an accessible voice-guided Senior Citizen Mode in English, Telugu, Hindi, and Kannada.",
+    "ctaStart": "Start Learning Free",
+    "ctaEmergency": "Need Immediate Fraud Help? Call 1930",
+    "whoTitle": "Built for Every Citizen",
+    "studentTitle": "Students & Youth",
+    "studentDesc": "Master 20+ cyber threat categories, practice in the interactive Scam Lab, earn badges, and track your educational Cyber Safety Score.",
+    "seniorTitle": "Senior Citizens",
+    "seniorDesc": "Extra-large buttons, high-contrast calm interface, plain-language guidance, and one-tap voice explanations in 4 languages.",
+    "generalTitle": "Everyday Smartphone Users",
+    "generalDesc": "Check suspicious SMS or WhatsApp messages before clicking, and reach verified India cybercrime reporting resources in seconds."
+  },
+  "auth": {
+    "loginTitle": "Welcome Back to DigiKavach",
+    "loginSubtitle": "Sign in to continue your cyber safety training",
+    "registerTitle": "Create Your DigiKavach Account",
+    "registerSubtitle": "Choose your learning experience and preferred language",
+    "email": "Email Address",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "name": "Full Name",
+    "userType": "Account Experience",
+    "language": "Preferred Language",
+    "signIn": "Sign In",
+    "createAccount": "Create Account",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?"
+  },
+  "dashboard": {
+    "welcome": "Welcome back",
+    "scoreLabel": "Educational Cyber Safety Score",
+    "scoreDisclaimer": "This score reflects your educational quiz and simulation progress only — not real-world account or financial security.",
+    "modulesDone": "Modules Completed",
+    "quizAvg": "Quiz Accuracy",
+    "streak": "Day Streak",
+    "quickActions": "Your Learning Tools"
+  },
+  "emergency": {
+    "title": "Emergency Cyber Fraud Help",
+    "helplineLabel": "National Cyber Crime Helpline",
+    "callNow": "Call 1930",
+    "copyHelpline": "Copy 1930",
+    "copied": "Copied 1930!",
+    "openPortal": "Open cybercrime.gov.in",
+    "stepsTitle": "Immediate Action Checklist",
+    "warningTitle": "Beware of Fake Helpline Numbers",
+    "disclaimerTitle": "Important Scope Notice"
+  },
+  "senior": {
+    "title": "Stay Safe From Phone & Payment Scams",
+    "subtitle": "Tap any situation below to hear and read simple step-by-step instructions.",
+    "listen": "Listen to Instructions",
+    "stopAudio": "Stop Audio",
+    "backHome": "Back to All Situations",
+    "voiceUnsupported": "Audio voice for this language is not installed on your device browser. You can read the simple steps below.",
+    "emergencyBtn": "NEED URGENT HELP? TAP HERE (1930)",
+    "goldenRule": "Golden Rule: Nobody from your bank, RBI, or police will ever ask for your OTP, UPI PIN, or ask you to scan a QR code to receive money."
+  },
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "back": "Back",
+    "next": "Next"
+  }
+}
