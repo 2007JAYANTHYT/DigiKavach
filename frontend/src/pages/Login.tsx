@@ -10,7 +10,12 @@ import { DigiKavachLogo } from '../components/DigiKavachLogo';
 import { GoogleAuthButton } from '../components/GoogleAuthButton';
 import { useAuth } from '../features/auth/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
-import { API_URL_STORAGE_KEY, DASHBOARD_ROUTES, getApiBaseUrl } from '../utils/constants';
+import {
+  API_URL_STORAGE_KEY,
+  DASHBOARD_ROUTES,
+  DEFAULT_CLOUD_ANDROID_API_URL,
+  getApiBaseUrl,
+} from '../utils/constants';
 import { isValidEmail } from '../utils/helpers';
 import api from '../services/api';
 import { ENDPOINTS } from '../services/endpoints';
@@ -112,7 +117,7 @@ export function Login() {
             </p>
 
             {isNative && (
-              <div className="border-t border-slate-200 pt-4 space-y-2">
+              <div className="border-t border-slate-200 dark:border-[#1f3358] pt-4 space-y-2">
                 <Input
                   label="Backend API URL (Android)"
                   value={serverUrl}
@@ -120,19 +125,33 @@ export function Login() {
                     setServerUrl(e.target.value);
                     setServerSaved(false);
                   }}
-                  helperText="Use your laptop LAN IP (e.g. http://10.147.243.202:8000/api/v1) or deployed HTTPS URL."
+                  helperText={`Cloud default: ${DEFAULT_CLOUD_ANDROID_API_URL}`}
                 />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => {
-                    localStorage.setItem(API_URL_STORAGE_KEY, serverUrl.trim());
-                    setServerSaved(true);
-                  }}
-                >
-                  {serverSaved ? 'Server URL Saved' : 'Save Backend URL'}
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      localStorage.setItem(API_URL_STORAGE_KEY, serverUrl.trim());
+                      setServerSaved(true);
+                    }}
+                  >
+                    {serverSaved ? 'Server URL Saved' : 'Save Backend URL'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="w-full"
+                    onClick={() => {
+                      localStorage.removeItem(API_URL_STORAGE_KEY);
+                      setServerUrl(DEFAULT_CLOUD_ANDROID_API_URL);
+                      setServerSaved(true);
+                    }}
+                  >
+                    Use Cloud URL
+                  </Button>
+                </div>
               </div>
             )}
           </CardBody>

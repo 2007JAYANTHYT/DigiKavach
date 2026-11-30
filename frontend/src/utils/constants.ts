@@ -6,17 +6,23 @@ export const APP_DESCRIPTION = 'AI-powered cyber safety and digital fraud awaren
 
 export const API_URL_STORAGE_KEY = 'digikavach_api_url';
 
+export const DEFAULT_CLOUD_ANDROID_API_URL = 'https://digikavach-api.vercel.app/api/v1';
+
 export function getApiBaseUrl(): string {
   if (typeof window !== 'undefined') {
     const customUrl = localStorage.getItem(API_URL_STORAGE_KEY)?.trim();
     if (customUrl) {
-      return customUrl.replace(/\/+$/, '');
+      if (customUrl.startsWith('http://10.147.243.202:')) {
+        localStorage.removeItem(API_URL_STORAGE_KEY);
+      } else {
+        return customUrl.replace(/\/+$/, '');
+      }
     }
   }
   if (Capacitor.isNativePlatform()) {
     return (
       (import.meta.env.VITE_ANDROID_API_URL as string | undefined) ||
-      'http://10.147.243.202:8000/api/v1'
+      DEFAULT_CLOUD_ANDROID_API_URL
     );
   }
   return (
