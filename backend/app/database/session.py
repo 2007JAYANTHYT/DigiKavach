@@ -59,7 +59,11 @@ def prepare_database_connection(raw_url: str) -> Tuple[str, Dict[str, Any]]:
     clean_url = urlunsplit(
         (parts.scheme, parts.netloc, parts.path, urlencode(kept_query), parts.fragment)
     )
-    connect_args: Dict[str, Any] = {"ssl": True} if ssl_enabled else {}
+    connect_args: Dict[str, Any] = {}
+    if ssl_enabled:
+        connect_args["ssl"] = True
+    if "-pooler." in host:
+        connect_args["statement_cache_size"] = 0
     return clean_url, connect_args
 
 

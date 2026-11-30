@@ -10,12 +10,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.database.seed import seed_database
-from app.database.session import async_session_factory, init_db
+from app.database.session import async_session_factory, engine, init_db, is_sqlite
 from app.middleware.rate_limit import RateLimitAndSecurityMiddleware
 
 logging.basicConfig(
@@ -28,20 +29,50 @@ _startup_lock = asyncio.Lock()
 _startup_completed = False
 
 
+async def _already_bootstrapped() -> bool:
+    """Return True if core tables and baseline seed already exist (fast cold-start path)."""
+    try:
+        async with async_session_factory() as session:
+            cat_count = (await session.execute(text("SELECT COUNT(*) FROM scam_categories"))).scalar_one()
+            reward_count = (await session.execute(text("SELECT COUNT(*) FROM reward_items"))).scalar_one()
+            return int(cat_count or 0) >= 20 and int(reward_count or 0) >= 6
+    except SQLAlchemyError:
+        return False
+
+
 async def ensure_initialized() -> None:
-    """Run idempotent schema creation and seed once per worker with concurrency safety."""
+    """Run idempotent schema creation and seed once per worker with Postgres lock safety."""
     global _startup_completed
     if _startup_completed:
         return
     async with _startup_lock:
         if _startup_completed:
             return
-        await init_db()
-        async with async_session_factory() as session:
-            try:
-                await seed_database(session)
-            except IntegrityError:
-                await session.rollback()
+        if await _already_bootstrapped():
+            _startup_completed = True
+            return
+
+        if not is_sqlite:
+            async with engine.begin() as lock_conn:
+                await lock_conn.execute(text("SELECT pg_advisory_xact_lock(884210)"))
+                if not await _already_bootstrapped():
+                    try:
+                        await init_db()
+                    except IntegrityError:
+                        pass
+                    async with async_session_factory() as session:
+                        try:
+                            await seed_database(session)
+                        except IntegrityError:
+                            await session.rollback()
+        else:
+            await init_db()
+            async with async_session_factory() as session:
+                try:
+                    await seed_database(session)
+                except IntegrityError:
+                    await session.rollback()
+
         _startup_completed = True
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import uuid
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -152,13 +153,27 @@ async def seed_database(db: AsyncSession) -> None:
     elif existing_admin.full_name == "CyberShield Admin":
         existing_admin.full_name = "DigiKavach Admin"
 
-    # 3. 20 Scam Categories + 20 Modules + te/hi/kn Translations
+    # 3. 20 Scam Categories + 20 Modules + te/hi/kn Translations (batched)
+    existing_cats = {
+        c.slug: c for c in (await db.execute(select(ScamCategory))).scalars().all()
+    }
+    existing_mods = {
+        m.slug: m for m in (await db.execute(select(LearningModule))).scalars().all()
+    }
+    existing_tr_pairs = set(
+        (await db.execute(select(LearningContentTranslation.module_id, LearningContentTranslation.language))).all()
+    )
+
     cat_by_slug: dict[str, ScamCategory] = {}
+    new_cats: list[ScamCategory] = []
+    new_mods: list[LearningModule] = []
+    new_trs: list[LearningContentTranslation] = []
+
     for order, (name, slug, desc, icon, severity) in enumerate(SCAM_CATEGORIES, start=1):
-        res = await db.execute(select(ScamCategory).where(ScamCategory.slug == slug))
-        cat = res.scalar_one_or_none()
+        cat = existing_cats.get(slug)
         if cat is None:
             cat = ScamCategory(
+                id=str(uuid.uuid4()),
                 name=name,
                 slug=slug,
                 description=desc,
@@ -167,15 +182,14 @@ async def seed_database(db: AsyncSession) -> None:
                 display_order=order,
                 is_active=True,
             )
-            db.add(cat)
-            await db.flush()
+            new_cats.append(cat)
         cat_by_slug[slug] = cat
 
         mod_slug = f"guide-{slug}"
-        mod_res = await db.execute(select(LearningModule).where(LearningModule.slug == mod_slug))
-        mod = mod_res.scalar_one_or_none()
+        mod = existing_mods.get(mod_slug)
         if mod is None:
             mod = LearningModule(
+                id=str(uuid.uuid4()),
                 category_id=cat.id,
                 title=f"Understanding & Preventing {name}",
                 slug=mod_slug,
@@ -185,19 +199,12 @@ async def seed_database(db: AsyncSession) -> None:
                 display_order=order,
                 is_published=True,
             )
-            db.add(mod)
-            await db.flush()
+            new_mods.append(mod)
 
         for lang in ("te", "hi", "kn"):
-            tr_res = await db.execute(
-                select(LearningContentTranslation).where(
-                    LearningContentTranslation.module_id == mod.id,
-                    LearningContentTranslation.language == lang,
-                )
-            )
-            if tr_res.scalar_one_or_none() is None:
+            if (mod.id, lang) not in existing_tr_pairs:
                 tr_title, tr_content = build_localized_module_content(lang, slug, name, desc)
-                db.add(
+                new_trs.append(
                     LearningContentTranslation(
                         module_id=mod.id,
                         language=lang,
@@ -206,37 +213,53 @@ async def seed_database(db: AsyncSession) -> None:
                     )
                 )
 
-    # 4. 100 Quiz Questions across all 20 categories
-    existing_q_count = len((await db.execute(select(QuizQuestion.id))).all())
-    if existing_q_count < len(QUIZ_BANK):
-        existing_texts = {
-            row[0] for row in (await db.execute(select(QuizQuestion.question_text))).all()
-        }
+    if new_cats:
+        db.add_all(new_cats)
+        await db.flush()
+    if new_mods:
+        db.add_all(new_mods)
+        await db.flush()
+    if new_trs:
+        db.add_all(new_trs)
+
+    # 4. 100 Quiz Questions across all 20 categories (batched)
+    existing_texts = {
+        row[0] for row in (await db.execute(select(QuizQuestion.question_text))).all()
+    }
+    if len(existing_texts) < len(QUIZ_BANK):
+        new_questions: list[QuizQuestion] = []
+        new_options: list[QuizOption] = []
         for cat_slug, q_text, explanation, diff, options in QUIZ_BANK:
             if q_text in existing_texts:
                 continue
             cat = cat_by_slug.get(cat_slug)
             if not cat:
                 continue
-            q = QuizQuestion(
-                category_id=cat.id,
-                question_text=q_text,
-                explanation=explanation,
-                difficulty=diff,
-                points=10,
-                is_active=True,
+            q_id = str(uuid.uuid4())
+            new_questions.append(
+                QuizQuestion(
+                    id=q_id,
+                    category_id=cat.id,
+                    question_text=q_text,
+                    explanation=explanation,
+                    difficulty=diff,
+                    points=10,
+                    is_active=True,
+                )
             )
-            db.add(q)
-            await db.flush()
             for idx, (opt_text, is_correct) in enumerate(options):
-                db.add(
+                new_options.append(
                     QuizOption(
-                        question_id=q.id,
+                        question_id=q_id,
                         option_text=opt_text,
                         is_correct=is_correct,
                         display_order=idx,
                     )
                 )
+        if new_questions:
+            db.add_all(new_questions)
+            await db.flush()
+            db.add_all(new_options)
 
     # 5. 20 Simulation Scenarios across all 20 categories
     existing_sim_titles = {
@@ -260,10 +283,10 @@ async def seed_database(db: AsyncSession) -> None:
             )
         )
 
-    # 6. Achievements
+    # 6. Achievements (batched)
+    existing_ach_names = {row[0] for row in (await db.execute(select(Achievement.name))).all()}
     for name, desc, icon, criteria, pts in ACHIEVEMENTS:
-        res = await db.execute(select(Achievement).where(Achievement.name == name))
-        if res.scalar_one_or_none() is None:
+        if name not in existing_ach_names:
             db.add(
                 Achievement(
                     name=name,
@@ -349,9 +372,9 @@ async def seed_database(db: AsyncSession) -> None:
             "trophy",
         ),
     ]
+    existing_reward_slugs = {row[0] for row in (await db.execute(select(RewardItem.slug))).all()}
     for slug, title, desc, cat, cost, min_lvl, icon in rewards_catalog:
-        r_res = await db.execute(select(RewardItem).where(RewardItem.slug == slug))
-        if r_res.scalar_one_or_none() is None:
+        if slug not in existing_reward_slugs:
             db.add(
                 RewardItem(
                     slug=slug,
