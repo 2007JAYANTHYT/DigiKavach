@@ -9,6 +9,7 @@ from typing import List, Optional
 import httpx
 
 from app.core.config import settings
+from app.core.url_guard import validate_safe_https_url
 from app.schemas.analyzer import AnalyzeRequest, AnalyzeResponse, RiskLevel, RuleMatch
 
 logger = logging.getLogger(__name__)
@@ -211,7 +212,12 @@ async def call_cloud_ai(redacted_message: str, language: str = "en") -> Optional
 
     provider = settings.AI_PROVIDER.strip().lower()
     default_url = PROVIDER_DEFAULT_URLS.get(provider, "https://integrate.api.nvidia.com/v1")
-    base_url = (settings.AI_BASE_URL or default_url).rstrip("/")
+    raw_base_url = (settings.AI_BASE_URL or default_url).rstrip("/")
+    try:
+        base_url = validate_safe_https_url(raw_base_url)
+    except ValueError:
+        logger.warning("Blocked unsafe AI_BASE_URL configuration; falling back to rule-based analysis.")
+        return None
     headers = {
         "Authorization": f"Bearer {settings.AI_API_KEY}",
         "Content-Type": "application/json",
@@ -236,7 +242,7 @@ async def call_cloud_ai(redacted_message: str, language: str = "en") -> Optional
     }
 
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
             resp = await client.post(f"{base_url}/chat/completions", json=payload, headers=headers)
             resp.raise_for_status()
             data = resp.json()
@@ -302,5 +308,5 @@ def _build_summary(risk_level: RiskLevel, matches: List[RuleMatch], language: st
         return strings["summary_low"]
     indicators = ", ".join(m.rule.replace("_", " ") for m in matches[:3])
     if risk_level == RiskLevel.HIGH:
-        return strings["summary_high"].format(indicators=indicators)
-    return strings["summary_moderate"].format(indicators=indicators)
+        return strings["summary_high"].replace("{indicators}", indicators)
+    return strings["summary_moderate"].replace("{indicators}", indicators)

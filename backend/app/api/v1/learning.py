@@ -130,7 +130,7 @@ async def save_progress(
     current_user: User = Depends(get_current_user),
 ) -> ProgressResponse:
     mod = await learning_service.get_module(db, req.module_id)
-    if not mod:
+    if not mod or not mod.is_published:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Learning module not found")
 
     prev = (

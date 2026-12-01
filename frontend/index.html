@@ -4,13 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0f1f3d" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="description" content="DigiKavach — AI-Powered Cyber Safety and Digital Fraud Awareness Platform. Learn. Identify. Prevent. Protect." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>DigiKavach — Learn. Identify. Prevent. Protect.</title>
     <script>
       try {
-        if (JSON.parse(localStorage.getItem('theme') || '"light"') === 'dark') {
+        if (window.location.pathname !== '/login' && JSON.parse(localStorage.getItem('theme') || '"light"') === 'dark') {
           document.documentElement.classList.add('dark');
         }
       } catch {}

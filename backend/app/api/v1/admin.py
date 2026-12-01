@@ -7,7 +7,7 @@ import re
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,13 +18,37 @@ from app.models.quiz import QuizAttempt, QuizOption, QuizQuestion
 from app.models.simulation import SimulationAttempt, SimulationScenario
 from app.models.user import User
 from app.schemas.admin import AnalyticsResponse, AuditLogResponse, ContentManageRequest, UserAdminResponse
+from app.services import auth_service
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
 
 class UserStatusUpdate(BaseModel):
     is_active: Optional[bool] = None
-    role: Optional[str] = None
+    role: Optional[str] = Field(default=None, pattern="^(student|senior|general|admin)$")
+
+
+def _parse_int(val: object, field: str, default: int, min_v: int = 0, max_v: int = 10000) -> int:
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        raise HTTPException(status_code=400, detail=f"Invalid integer for {field}")
+    try:
+        parsed = int(val)  # type: ignore[arg-type]
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail=f"Invalid integer for {field}")
+    if parsed < min_v or parsed > max_v:
+        raise HTTPException(status_code=400, detail=f"{field} must be between {min_v} and {max_v}")
+    return parsed
+
+
+def _parse_str(val: object, field: str, default: str = "", max_len: int = 20000) -> str:
+    if val is None:
+        return default
+    text = str(val).strip()
+    if len(text) > max_len:
+        raise HTTPException(status_code=400, detail=f"{field} exceeds maximum length ({max_len})")
+    return text
 
 
 def _slugify(text: str) -> str:
@@ -134,6 +158,8 @@ async def update_user(
         changes["role"] = req.role
 
     await db.commit()
+    if req.is_active is False:
+        await auth_service.revoke_all_user_sessions(db, user.id)
     await db.refresh(user)
     await _write_audit_log(db, admin.id, "update_user", "user", user.id, changes, request)
 
@@ -159,34 +185,40 @@ async def create_content(
     created_id: str
 
     if rtype == "category":
-        name = str(data.get("name", "")).strip()
+        name = _parse_str(data.get("name"), "name", max_len=100)
         if not name:
             raise HTTPException(status_code=400, detail="Category name is required")
+        severity = _parse_str(data.get("severity"), "severity", default="medium", max_len=20)
+        if severity not in {"low", "medium", "high", "critical"}:
+            raise HTTPException(status_code=400, detail="Invalid severity")
         cat = ScamCategory(
             name=name,
-            slug=_slugify(data.get("slug") or name),
-            description=data.get("description"),
-            icon=data.get("icon", "shield"),
-            severity=data.get("severity", "medium"),
-            display_order=int(data.get("display_order", 0)),
+            slug=_slugify(str(data.get("slug") or name))[:100],
+            description=_parse_str(data.get("description"), "description", max_len=2000) or None,
+            icon=_parse_str(data.get("icon"), "icon", default="shield", max_len=50),
+            severity=severity,
+            display_order=_parse_int(data.get("display_order"), "display_order", 0),
         )
         db.add(cat)
         await db.commit()
         await db.refresh(cat)
         created_id = cat.id
     elif rtype == "module":
-        title = str(data.get("title", "")).strip()
-        category_id = str(data.get("category_id", "")).strip()
+        title = _parse_str(data.get("title"), "title", max_len=255)
+        category_id = _parse_str(data.get("category_id"), "category_id", max_len=36)
         if not title or not category_id:
             raise HTTPException(status_code=400, detail="title and category_id are required")
+        difficulty = _parse_str(data.get("difficulty"), "difficulty", default="beginner", max_len=20)
+        if difficulty not in {"beginner", "intermediate", "advanced"}:
+            raise HTTPException(status_code=400, detail="Invalid difficulty")
         mod = LearningModule(
             category_id=category_id,
             title=title,
-            slug=_slugify(data.get("slug") or title),
-            content=str(data.get("content", "")),
-            difficulty=data.get("difficulty", "beginner"),
-            duration_minutes=int(data.get("duration_minutes", 10)),
-            display_order=int(data.get("display_order", 0)),
+            slug=_slugify(str(data.get("slug") or title))[:255],
+            content=_parse_str(data.get("content"), "content", max_len=50000),
+            difficulty=difficulty,
+            duration_minutes=_parse_int(data.get("duration_minutes"), "duration_minutes", 10, min_v=1, max_v=300),
+            display_order=_parse_int(data.get("display_order"), "display_order", 0),
             is_published=bool(data.get("is_published", True)),
         )
         db.add(mod)
@@ -194,17 +226,17 @@ async def create_content(
         await db.refresh(mod)
         created_id = mod.id
     elif rtype == "question":
-        q_text = str(data.get("question_text", "")).strip()
-        category_id = str(data.get("category_id", "")).strip()
+        q_text = _parse_str(data.get("question_text"), "question_text", max_len=2000)
+        category_id = _parse_str(data.get("category_id"), "category_id", max_len=36)
         options = data.get("options", [])
-        if not q_text or not category_id or len(options) < 2:
-            raise HTTPException(status_code=400, detail="question_text, category_id, and >=2 options are required")
+        if not q_text or not category_id or not isinstance(options, list) or len(options) < 2 or not all(isinstance(o, dict) for o in options):
+            raise HTTPException(status_code=400, detail="question_text, category_id, and >=2 option objects are required")
         q = QuizQuestion(
             category_id=category_id,
             question_text=q_text,
-            explanation=data.get("explanation"),
-            difficulty=data.get("difficulty", "beginner"),
-            points=int(data.get("points", 10)),
+            explanation=_parse_str(data.get("explanation"), "explanation", max_len=4000) or None,
+            difficulty=_parse_str(data.get("difficulty"), "difficulty", default="beginner", max_len=20),
+            points=_parse_int(data.get("points"), "points", 10, min_v=1, max_v=100),
         )
         db.add(q)
         await db.flush()
@@ -212,7 +244,7 @@ async def create_content(
             db.add(
                 QuizOption(
                     question_id=q.id,
-                    option_text=str(opt.get("option_text", "")),
+                    option_text=_parse_str(opt.get("option_text"), "option_text", max_len=500),
                     is_correct=bool(opt.get("is_correct", False)),
                     display_order=idx,
                 )
@@ -220,17 +252,20 @@ async def create_content(
         await db.commit()
         created_id = q.id
     elif rtype == "scenario":
-        title = str(data.get("title", "")).strip()
-        category_id = str(data.get("category_id", "")).strip()
+        title = _parse_str(data.get("title"), "title", max_len=255)
+        category_id = _parse_str(data.get("category_id"), "category_id", max_len=36)
         if not title or not category_id:
             raise HTTPException(status_code=400, detail="title and category_id are required")
+        raw_sc_data = data.get("scenario_data", {})
+        if not isinstance(raw_sc_data, (dict, list)):
+            raise HTTPException(status_code=400, detail="scenario_data must be a JSON object or array")
         sc = SimulationScenario(
             category_id=category_id,
             title=title,
-            description=str(data.get("description", "")),
-            scenario_data=json.dumps(data.get("scenario_data", {})),
-            difficulty=data.get("difficulty", "beginner"),
-            points=int(data.get("points", 20)),
+            description=_parse_str(data.get("description"), "description", max_len=4000),
+            scenario_data=json.dumps(raw_sc_data),
+            difficulty=_parse_str(data.get("difficulty"), "difficulty", default="beginner", max_len=20),
+            points=_parse_int(data.get("points"), "points", 20, min_v=1, max_v=200),
         )
         db.add(sc)
         await db.commit()
@@ -274,12 +309,23 @@ async def update_content(
         "question": {"question_text", "explanation", "difficulty", "points", "is_active"},
         "scenario": {"title", "description", "difficulty", "points", "is_active"},
     }[rtype]
+    int_fields = {"display_order", "duration_minutes", "points"}
+    bool_fields = {"is_active", "is_published"}
 
     updated: dict = {}
     for k, v in data.items():
-        if k in allowed_fields:
-            setattr(obj, k, v)
-            updated[k] = v
+        if k not in allowed_fields:
+            continue
+        if k in bool_fields:
+            if not isinstance(v, bool):
+                raise HTTPException(status_code=400, detail=f"{k} must be a boolean")
+            val = v
+        elif k in int_fields:
+            val = _parse_int(v, k, 0)
+        else:
+            val = _parse_str(v, k, max_len=50000 if k == "content" else 2000)
+        setattr(obj, k, val)
+        updated[k] = val
 
     await db.commit()
     await _write_audit_log(db, admin.id, "update", rtype, resource_id, updated, request)

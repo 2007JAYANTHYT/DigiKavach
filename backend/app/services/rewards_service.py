@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.progress import CyberSafetyScore
@@ -66,6 +67,10 @@ async def can_claim_daily_bonus(db: AsyncSession, user_id: str) -> bool:
 async def claim_daily_bonus(db: AsyncSession, user_id: str, language: str = "en") -> dict:
     from app.database.features_i18n import REWARD_ERRORS_I18N
 
+    # Acquire row lock on user score row in transactional backends (e.g., Postgres) to block TOCTOU double-claims
+    await db.execute(
+        select(CyberSafetyScore).where(CyberSafetyScore.user_id == user_id).with_for_update()
+    )
     if not await can_claim_daily_bonus(db, user_id):
         msg = REWARD_ERRORS_I18N["daily_already_claimed"].get(
             language, REWARD_ERRORS_I18N["daily_already_claimed"]["en"]
@@ -174,6 +179,12 @@ async def redeem_reward(db: AsyncSession, user_id: str, reward_id: str, language
     if not item:
         raise LookupError(REWARD_ERRORS_I18N["not_found"].get(language, "Reward item not found"))
 
+    score_row = (
+        await db.execute(
+            select(CyberSafetyScore).where(CyberSafetyScore.user_id == user_id).with_for_update()
+        )
+    ).scalar_one_or_none()
+
     existing = (
         await db.execute(
             select(UserRewardClaim).where(
@@ -185,9 +196,6 @@ async def redeem_reward(db: AsyncSession, user_id: str, reward_id: str, language
     if existing:
         raise ValueError(REWARD_ERRORS_I18N["already_unlocked"].get(language, "You have already unlocked this reward"))
 
-    score_row = (
-        await db.execute(select(CyberSafetyScore).where(CyberSafetyScore.user_id == user_id))
-    ).scalar_one_or_none()
     level = score_row.level if score_row else 1
     if level < item.min_level:
         if language == "te":
@@ -225,7 +233,11 @@ async def redeem_reward(db: AsyncSession, user_id: str, reward_id: str, language
     )
     db.add(claim)
     db.add(tx)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise ValueError(REWARD_ERRORS_I18N["already_unlocked"].get(language, "You have already unlocked this reward"))
     await db.refresh(claim)
 
     new_balance = await get_wallet_balance(db, user_id)

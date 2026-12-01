@@ -80,13 +80,21 @@ async def submit_attempt(
 
     correct = 0
     total = len(req.responses)
+    if total > 100:
+        raise ValueError("Too many quiz responses in a single attempt")
+
+    seen_question_ids: set[str] = set()
     response_models: list[QuizResponse] = []
     feedback: list[QuizFeedbackItem] = []
 
     for item in req.responses:
+        if item.question_id in seen_question_ids:
+            raise ValueError(f"Duplicate question response: {item.question_id}")
+        seen_question_ids.add(item.question_id)
+
         q_result = await db.execute(
             select(QuizQuestion)
-            .where(QuizQuestion.id == item.question_id)
+            .where(QuizQuestion.id == item.question_id, QuizQuestion.is_active == True)  # noqa: E712
             .options(selectinload(QuizQuestion.options))
         )
         question = q_result.scalar_one_or_none()

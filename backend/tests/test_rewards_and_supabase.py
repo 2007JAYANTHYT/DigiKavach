@@ -85,9 +85,11 @@ async def test_supabase_oauth_exchange_success_and_invalid(
                     {
                         "id": "sb-user-123",
                         "email": "googleuser@example.com",
+                        "email_confirmed_at": "2026-01-01T00:00:00Z",
                         "user_metadata": {
                             "full_name": "Jayanth T",
                             "avatar_url": "https://example.com/avatar.png",
+                            "email_verified": True,
                         },
                     },
                 )

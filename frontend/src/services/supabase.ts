@@ -1,6 +1,11 @@
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  capacitorSupabaseStorage,
+  removePersistentItem,
+  setPersistentItem,
+} from '../utils/secureStorage';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -30,14 +35,15 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
         detectSessionInUrl: true,
         persistSession: true,
         autoRefreshToken: true,
+        storage: capacitorSupabaseStorage,
       },
     })
   : null;
 
 export function clearPendingOAuthFlags(): void {
-  localStorage.removeItem('oauth_pending_exchange');
-  localStorage.removeItem('oauth_pending_user_type');
-  localStorage.removeItem('oauth_pending_language');
+  void removePersistentItem('oauth_pending_exchange');
+  void removePersistentItem('oauth_pending_user_type');
+  void removePersistentItem('oauth_pending_language');
 }
 
 export async function signInWithGoogleOAuth(options?: {
@@ -50,12 +56,12 @@ export async function signInWithGoogleOAuth(options?: {
     );
   }
 
-  localStorage.setItem('oauth_pending_exchange', '1');
+  await setPersistentItem('oauth_pending_exchange', '1');
   if (options?.userType) {
-    localStorage.setItem('oauth_pending_user_type', options.userType);
+    await setPersistentItem('oauth_pending_user_type', options.userType);
   }
   if (options?.language) {
-    localStorage.setItem('oauth_pending_language', options.language);
+    await setPersistentItem('oauth_pending_language', options.language);
   }
 
   if (Capacitor.isNativePlatform()) {

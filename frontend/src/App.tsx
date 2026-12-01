@@ -5,10 +5,12 @@ import { Capacitor } from '@capacitor/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './features/auth/AuthContext';
 import { useAuth } from './features/auth/useAuth';
+import { performSingleFlightRefresh } from './services/api';
 import { extractSupabaseTokenFromNativeUrl, initialUrlHadOAuth } from './services/supabase';
 import { DASHBOARD_ROUTES, getApiBaseUrl } from './utils/constants';
+import { getPersistentItem, isJwtExpiredOrExpiringSoon } from './utils/secureStorage';
 import { LanguageProvider } from './contexts/LanguageContext';
-import { ThemeProvider } from './contexts/ThemeContext';
+import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
 
@@ -57,7 +59,13 @@ const handledNativeUrls = new Set<string>();
 function AndroidBackHandler() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { setLockedLight } = useTheme();
   const { isAuthenticated, getDashboardRoute, completeSupabaseLogin, reportOAuthError } = useAuth();
+
+  // Keep Login page permanently on clean Day theme regardless of in-app Night Mode setting
+  useEffect(() => {
+    setLockedLight(location.pathname === '/login');
+  }, [location.pathname, setLockedLight]);
 
   useEffect(() => {
     if (
@@ -82,8 +90,8 @@ function AndroidBackHandler() {
       try {
         const token = await extractSupabaseTokenFromNativeUrl(url);
         if (token) {
-          const pendingRole = localStorage.getItem('oauth_pending_user_type') || 'student';
-          const pendingLang = localStorage.getItem('oauth_pending_language') || 'en';
+          const pendingRole = (await getPersistentItem('oauth_pending_user_type')) || 'student';
+          const pendingLang = (await getPersistentItem('oauth_pending_language')) || 'en';
           const loggedUser = await completeSupabaseLogin(token, pendingRole, pendingLang);
           navigate(DASHBOARD_ROUTES[loggedUser.role] || '/dashboard', { replace: true });
         } else {
@@ -109,6 +117,19 @@ function AndroidBackHandler() {
       handleDeepLink(url);
     });
 
+    const stateListener = CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) return;
+      void (async () => {
+        const [accessTok, refreshTok] = await Promise.all([
+          getPersistentItem('access_token'),
+          getPersistentItem('refresh_token'),
+        ]);
+        if (refreshTok && (!accessTok || isJwtExpiredOrExpiringSoon(accessTok, 120))) {
+          await performSingleFlightRefresh().catch(() => {});
+        }
+      })();
+    });
+
     const backListener = CapApp.addListener('backButton', ({ canGoBack }) => {
       if (canGoBack) {
         navigate(-1);
@@ -119,6 +140,7 @@ function AndroidBackHandler() {
 
     return () => {
       urlListener.then((handle) => handle.remove());
+      stateListener.then((handle) => handle.remove());
       backListener.then((handle) => handle.remove());
     };
   }, [completeSupabaseLogin, navigate, reportOAuthError]);

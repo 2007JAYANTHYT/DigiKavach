@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.dependencies import get_current_user, get_db
+from app.core.dependencies import get_current_user, get_current_user_and_session, get_db
 from app.models.user import User
 from app.schemas.auth import (
     LoginRequest,
@@ -53,8 +55,12 @@ async def refresh(req: RefreshRequest, db: AsyncSession = Depends(get_db)) -> To
 
 
 @router.post("/logout")
-async def logout(current_user: User = Depends(get_current_user)) -> dict:
-    # Stateless JWT logout endpoint (client clears local storage; audit hook ready)
+async def logout(
+    session_pair: tuple[User, Optional[str]] = Depends(get_current_user_and_session),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    current_user, sid = session_pair
+    await auth_service.revoke_session(db, current_user.id, sid)
     return {"message": "Logged out successfully", "user_id": current_user.id}
 
 

@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.url_guard import validate_safe_https_url
 from app.database.seed import seed_database
 from app.database.session import async_session_factory, engine, init_db, is_sqlite
 from app.middleware.rate_limit import RateLimitAndSecurityMiddleware
@@ -30,11 +31,12 @@ _startup_completed = False
 
 
 async def _already_bootstrapped() -> bool:
-    """Return True if core tables and baseline seed already exist (fast cold-start path)."""
+    """Return True if core tables (including user_sessions) and baseline seed already exist."""
     try:
         async with async_session_factory() as session:
             cat_count = (await session.execute(text("SELECT COUNT(*) FROM scam_categories"))).scalar_one()
             reward_count = (await session.execute(text("SELECT COUNT(*) FROM reward_items"))).scalar_one()
+            await session.execute(text("SELECT COUNT(*) FROM user_sessions"))
             return int(cat_count or 0) >= 20 and int(reward_count or 0) >= 6
     except SQLAlchemyError:
         return False
@@ -84,10 +86,14 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+_show_docs = (not settings.is_production) or settings.ENABLE_API_DOCS
 app = FastAPI(
     title="DigiKavach API",
     description="AI-Powered Cyber Safety and Digital Fraud Awareness Platform (Android Backend)",
     version="1.0.0",
+    docs_url="/docs" if _show_docs else None,
+    redoc_url="/redoc" if _show_docs else None,
+    openapi_url="/openapi.json" if _show_docs else None,
     lifespan=lifespan,
 )
 
@@ -110,10 +116,20 @@ async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSON
     )
 
 
+def _safe_apk_download_url() -> str:
+    raw = settings.APK_DOWNLOAD_URL.strip()
+    if not raw:
+        return ""
+    try:
+        return validate_safe_https_url(raw)
+    except ValueError:
+        return ""
+
+
 def _render_android_portal_html() -> str:
-    apk_url = settings.APK_DOWNLOAD_URL.strip()
+    apk_url = _safe_apk_download_url()
     cta = (
-        f'<a class="btn" href="{html.escape(apk_url, quote=True)}">Download DigiKavach Android APK</a>'
+        f'<a class="btn" href="{html.escape(apk_url, quote=True)}" rel="noopener noreferrer">Download DigiKavach Android APK</a>'
         if apk_url
         else '<div class="pill">Android APK Backend Active — Open DigiKavach App on Android</div>'
     )
@@ -152,12 +168,21 @@ async def root_status(request: Request):
     """Serve mobile Android APK install portal to browsers or status JSON to API clients."""
     accept = request.headers.get("accept", "")
     if "text/html" in accept.lower():
-        return HTMLResponse(content=_render_android_portal_html(), status_code=200)
+        return HTMLResponse(
+            content=_render_android_portal_html(),
+            status_code=200,
+            headers={
+                "Content-Security-Policy": (
+                    "default-src 'none'; style-src 'unsafe-inline'; "
+                    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+                )
+            },
+        )
     return {
         "service": "digikavach-android-backend",
         "status": "online",
         "health": "/api/v1/health",
-        "apk_download_url": settings.APK_DOWNLOAD_URL or None,
+        "apk_download_url": _safe_apk_download_url() or None,
     }
 
 

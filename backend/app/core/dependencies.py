@@ -1,7 +1,8 @@
-"""FastAPI dependencies: DB session, current user, admin guard."""
+"""FastAPI dependencies: DB session, current user, stateful session check, admin guard."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import AsyncGenerator, Optional
 
 from fastapi import Depends, HTTPException, status
@@ -12,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import decode_token
 from app.database.session import async_session_factory
+from app.models.session import UserSession
 from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -23,11 +25,11 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         yield session
 
 
-async def get_current_user(
+async def get_current_user_and_session(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
-) -> User:
-    """Extract the user from the JWT Bearer token."""
+) -> tuple[User, Optional[str]]:
+    """Extract and validate the authenticated user and optional active session ID."""
     if credentials is None or not credentials.credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -45,6 +47,7 @@ async def get_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
         user_id: str | None = payload.get("sub")
+        sid: str | None = payload.get("sid")
         if user_id is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -68,7 +71,41 @@ async def get_current_user(
         )
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Inactive user")
-    return user
+
+    if sid:
+        sess = (
+            await db.execute(
+                select(UserSession).where(
+                    UserSession.id == sid,
+                    UserSession.user_id == user.id,
+                )
+            )
+        ).scalar_one_or_none()
+        now = datetime.now(timezone.utc)
+        if sess is None or sess.is_revoked:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session has been revoked",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        exp = sess.expires_at
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        if exp <= now:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session expired",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    return user, sid
+
+
+async def get_current_user(
+    pair: tuple[User, Optional[str]] = Depends(get_current_user_and_session),
+) -> User:
+    """Return the authenticated active User."""
+    return pair[0]
 
 
 async def get_admin_user(current_user: User = Depends(get_current_user)) -> User:

@@ -15,7 +15,14 @@ export function getApiBaseUrl(): string {
       if (customUrl.startsWith('http://10.147.243.202:')) {
         localStorage.removeItem(API_URL_STORAGE_KEY);
       } else {
-        return customUrl.replace(/\/+$/, '');
+        try {
+          const parsed = new URL(customUrl);
+          if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            return customUrl.replace(/\/+$/, '');
+          }
+        } catch {
+          localStorage.removeItem(API_URL_STORAGE_KEY);
+        }
       }
     }
   }

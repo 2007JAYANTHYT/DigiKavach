@@ -2,25 +2,63 @@
 
 from __future__ import annotations
 
+import hmac
 import secrets
+import uuid
+from datetime import datetime, timezone
+from typing import Optional
 
 import httpx
 from jose import JWTError
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.security import (
+    DUMMY_PASSWORD_HASH,
     create_access_token,
     create_refresh_token,
     decode_token,
     hash_password,
+    hash_token_id,
+    password_needs_rehash,
     verify_password,
 )
+from app.core.url_guard import validate_safe_https_url
 from app.models.progress import CyberSafetyScore, LearningStreak
 from app.models.rewards import RewardTransaction
+from app.models.session import UserSession
 from app.models.user import Role, User, UserProfile
 from app.schemas.auth import LoginRequest, RegisterRequest, SupabaseExchangeRequest, TokenResponse, UserResponse
+
+
+def _sanitize_avatar_url(raw_url: object) -> Optional[str]:
+    """Allow only safe external HTTPS URLs for OAuth avatar fields."""
+    if not raw_url:
+        return None
+    try:
+        safe = validate_safe_https_url(str(raw_url).strip())
+        return safe[:500]
+    except ValueError:
+        return None
+
+
+async def _issue_session_tokens(db: AsyncSession, user: User) -> tuple[str, str]:
+    """Create a stateful refresh session row and return `(access_token, refresh_token)`."""
+    sid = str(uuid.uuid4())
+    refresh, token_jti, expire = create_refresh_token(user.id, session_id=sid)
+    db.add(
+        UserSession(
+            id=sid,
+            user_id=user.id,
+            token_hash=hash_token_id(token_jti),
+            expires_at=expire,
+        )
+    )
+    await db.commit()
+    access = create_access_token(user.id, user.role_name, session_id=sid)
+    return access, refresh
 
 
 async def build_user_response(db: AsyncSession, user: User) -> UserResponse:
@@ -70,7 +108,11 @@ async def register_user(db: AsyncSession, req: RegisterRequest) -> TokenResponse
         preferred_language=req.language,
     )
     db.add(user)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError:
+        await db.rollback()
+        raise ValueError("Email already registered")
 
     db.add(UserProfile(user_id=user.id))
     db.add(CyberSafetyScore(user_id=user.id))
@@ -83,27 +125,35 @@ async def register_user(db: AsyncSession, req: RegisterRequest) -> TokenResponse
             source_type="welcome",
         )
     )
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise ValueError("Email already registered")
     await db.refresh(user)
 
-    access = create_access_token(user.id, user.role_name)
-    refresh = create_refresh_token(user.id)
+    access, refresh = await _issue_session_tokens(db, user)
     user_resp = await build_user_response(db, user)
     return TokenResponse(access_token=access, refresh_token=refresh, user=user_resp)
 
 
 async def authenticate_user(db: AsyncSession, req: LoginRequest) -> TokenResponse:
-    """Validate credentials and return tokens + user summary."""
+    """Validate credentials with timing-safe verification and issue stateful session tokens."""
     normalized_email = req.email.strip().lower()
     result = await db.execute(select(User).where(User.email == normalized_email))
     user = result.scalar_one_or_none()
-    if not user or not verify_password(req.password, user.hashed_password):
+    if not user:
+        verify_password(req.password, DUMMY_PASSWORD_HASH)
+        raise ValueError("Invalid email or password")
+    if not verify_password(req.password, user.hashed_password):
         raise ValueError("Invalid email or password")
     if not user.is_active:
         raise ValueError("Account is disabled")
 
-    access = create_access_token(user.id, user.role_name)
-    refresh = create_refresh_token(user.id)
+    if password_needs_rehash(user.hashed_password):
+        user.hashed_password = hash_password(req.password)
+
+    access, refresh = await _issue_session_tokens(db, user)
     user_resp = await build_user_response(db, user)
     return TokenResponse(access_token=access, refresh_token=refresh, user=user_resp)
 
@@ -113,13 +163,18 @@ async def authenticate_supabase_user(db: AsyncSession, req: SupabaseExchangeRequ
     if not settings.SUPABASE_URL or not settings.SUPABASE_ANON_KEY:
         raise ValueError("Supabase authentication is not configured on the server")
 
-    auth_url = f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/user"
+    try:
+        base_supabase_url = validate_safe_https_url(settings.SUPABASE_URL)
+    except ValueError:
+        raise ValueError("Invalid Supabase endpoint configuration")
+
+    auth_url = f"{base_supabase_url.rstrip('/')}/auth/v1/user"
     headers = {
         "Authorization": f"Bearer {req.supabase_access_token}",
         "apikey": settings.SUPABASE_ANON_KEY,
     }
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
             resp = await client.get(auth_url, headers=headers)
     except Exception as exc:
         raise ValueError(f"Failed to verify Supabase session: {type(exc).__name__}")
@@ -129,26 +184,30 @@ async def authenticate_supabase_user(db: AsyncSession, req: SupabaseExchangeRequ
 
     data = resp.json()
     raw_email = data.get("email")
-    if not raw_email:
+    metadata = data.get("user_metadata") or {}
+    confirmed_at = data.get("email_confirmed_at") or data.get("confirmed_at")
+    email_verified_flag = metadata.get("email_verified")
+    if not raw_email or email_verified_flag is False or (not confirmed_at and email_verified_flag is not True):
         raise ValueError("Supabase account must provide a verified email address")
 
     email = str(raw_email).strip().lower()
-    metadata = data.get("user_metadata") or {}
     full_name = str(
         metadata.get("full_name") or metadata.get("name") or email.split("@")[0]
     ).strip()[:255]
-    avatar_url = metadata.get("avatar_url") or metadata.get("picture")
+    safe_avatar_url = _sanitize_avatar_url(metadata.get("avatar_url") or metadata.get("picture"))
 
     existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
     if existing:
+        if existing.role_name == "admin":
+            raise ValueError("Privileged accounts must sign in with password credentials")
         if not existing.is_active:
             raise ValueError("Account is disabled")
-        if avatar_url:
+        if safe_avatar_url:
             prof = (
                 await db.execute(select(UserProfile).where(UserProfile.user_id == existing.id))
             ).scalar_one_or_none()
             if prof and not prof.avatar_url:
-                prof.avatar_url = str(avatar_url)[:500]
+                prof.avatar_url = safe_avatar_url
                 await db.commit()
         user = existing
     else:
@@ -162,7 +221,7 @@ async def authenticate_supabase_user(db: AsyncSession, req: SupabaseExchangeRequ
         )
         db.add(user)
         await db.flush()
-        db.add(UserProfile(user_id=user.id, avatar_url=str(avatar_url)[:500] if avatar_url else None))
+        db.add(UserProfile(user_id=user.id, avatar_url=safe_avatar_url))
         db.add(CyberSafetyScore(user_id=user.id))
         db.add(LearningStreak(user_id=user.id))
         db.add(
@@ -176,14 +235,13 @@ async def authenticate_supabase_user(db: AsyncSession, req: SupabaseExchangeRequ
         await db.commit()
         await db.refresh(user)
 
-    access = create_access_token(user.id, user.role_name)
-    refresh = create_refresh_token(user.id)
+    access, refresh = await _issue_session_tokens(db, user)
     user_resp = await build_user_response(db, user)
     return TokenResponse(access_token=access, refresh_token=refresh, user=user_resp)
 
 
 async def refresh_tokens(db: AsyncSession, refresh_token: str) -> TokenResponse:
-    """Issue a new access + refresh pair from a valid refresh token."""
+    """Issue a new access + rotated refresh pair from a valid stateful refresh session."""
     try:
         payload = decode_token(refresh_token)
     except JWTError:
@@ -193,12 +251,81 @@ async def refresh_tokens(db: AsyncSession, refresh_token: str) -> TokenResponse:
         raise ValueError("Invalid token type")
 
     user_id = payload.get("sub")
+    sid = payload.get("sid")
+    jti = payload.get("jti")
+    if not user_id or not sid or not jti:
+        raise ValueError("Invalid refresh session")
+
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if not user or not user.is_active:
         raise ValueError("User not found or inactive")
 
-    access = create_access_token(user.id, user.role_name)
-    refresh = create_refresh_token(user.id)
+    sess = (
+        await db.execute(
+            select(UserSession).where(
+                UserSession.id == sid,
+                UserSession.user_id == user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+    if sess is None or sess.is_revoked:
+        raise ValueError("Refresh session revoked or not found")
+
+    exp = sess.expires_at
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    if exp <= now:
+        sess.is_revoked = True
+        sess.revoked_at = now
+        await db.commit()
+        raise ValueError("Refresh session expired")
+
+    if not hmac.compare_digest(sess.token_hash, hash_token_id(jti)):
+        # Refresh token reuse detected — revoke the session immediately to limit theft
+        sess.is_revoked = True
+        sess.revoked_at = now
+        await db.commit()
+        raise ValueError("Refresh token reuse detected; session revoked")
+
+    new_refresh, new_jti, new_expire = create_refresh_token(user.id, session_id=sess.id)
+    sess.token_hash = hash_token_id(new_jti)
+    sess.expires_at = new_expire
+    await db.commit()
+
+    access = create_access_token(user.id, user.role_name, session_id=sess.id)
     user_resp = await build_user_response(db, user)
-    return TokenResponse(access_token=access, refresh_token=refresh, user=user_resp)
+    return TokenResponse(access_token=access, refresh_token=new_refresh, user=user_resp)
+
+
+async def revoke_session(db: AsyncSession, user_id: str, session_id: Optional[str]) -> bool:
+    """Revoke a specific persistent session row on logout."""
+    if not session_id:
+        return False
+    sess = (
+        await db.execute(
+            select(UserSession).where(
+                UserSession.id == session_id,
+                UserSession.user_id == user_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if not sess:
+        return False
+    if not sess.is_revoked:
+        sess.is_revoked = True
+        sess.revoked_at = datetime.now(timezone.utc)
+        await db.commit()
+    return True
+
+
+async def revoke_all_user_sessions(db: AsyncSession, user_id: str) -> None:
+    """Revoke every active session for a user (e.g. account deactivation)."""
+    now = datetime.now(timezone.utc)
+    await db.execute(
+        update(UserSession)
+        .where(UserSession.user_id == user_id, UserSession.is_revoked.is_(False))
+        .values(is_revoked=True, revoked_at=now)
+    )
+    await db.commit()

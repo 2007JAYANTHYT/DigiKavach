@@ -16,9 +16,10 @@ class Settings(BaseSettings):
 
     # Security
     SECRET_KEY: str = "change-me-in-production"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 90
     ALGORITHM: str = "HS256"
+    ENABLE_API_DOCS: bool = False
 
     # AI Provider (defaults to NVIDIA NIM OpenAI-compatible API)
     AI_PROVIDER: str = "nvidia"
@@ -59,10 +60,17 @@ class Settings(BaseSettings):
         if not parsed:
             parsed = ["http://localhost:3000", "http://localhost:5173"]
 
+        # Never combine wildcard '*' with allow_credentials=True
+        parsed = [o for o in parsed if o != "*"]
+
         for origin in required_native_origins:
             if origin not in parsed:
                 parsed.append(origin)
         return parsed
+
+    @property
+    def is_production(self) -> bool:
+        return not (self.DATABASE_URL or "").strip().startswith("sqlite")
 
 
 settings = Settings()

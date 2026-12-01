@@ -84,6 +84,23 @@ export function getInitials(name: string): string {
 }
 
 /**
+ * Validate external link URL scheme to block javascript:/data:/vbscript: XSS vectors
+ */
+export function sanitizeExternalUrl(url: string | null | undefined, fallback = 'https://cybercrime.gov.in/'): string {
+  const raw = (url || '').trim();
+  if (!raw) return fallback;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Reject invalid URLs
+  }
+  return fallback;
+}
+
+/**
  * Classname utility (joins truthy strings)
  */
 export function cn(...classes: (string | false | null | undefined)[]): string {

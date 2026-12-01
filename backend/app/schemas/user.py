@@ -5,7 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.core.url_guard import validate_safe_https_url
 
 
 class ProfileResponse(BaseModel):
@@ -21,11 +23,18 @@ class ProfileResponse(BaseModel):
 
 
 class ProfileUpdate(BaseModel):
-    phone: Optional[str] = Field(default=None, max_length=20)
+    phone: Optional[str] = Field(default=None, max_length=20, pattern=r"^[+\d\s()-]{6,20}$")
     city: Optional[str] = Field(default=None, max_length=100)
     state: Optional[str] = Field(default=None, max_length=100)
     age_group: Optional[str] = Field(default=None, max_length=20)
     avatar_url: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("avatar_url")
+    @classmethod
+    def check_avatar_url(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        return validate_safe_https_url(v)
 
 
 class ScoreResponse(BaseModel):

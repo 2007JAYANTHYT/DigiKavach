@@ -133,7 +133,18 @@ export function Login() {
                     variant="outline"
                     className="w-full"
                     onClick={() => {
-                      localStorage.setItem(API_URL_STORAGE_KEY, serverUrl.trim());
+                      const candidate = serverUrl.trim();
+                      try {
+                        const parsed = new URL(candidate);
+                        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+                          setError('Backend URL must start with https:// or http://');
+                          return;
+                        }
+                      } catch {
+                        setError('Please enter a valid Backend API URL.');
+                        return;
+                      }
+                      localStorage.setItem(API_URL_STORAGE_KEY, candidate.replace(/\/+$/, ''));
                       setServerSaved(true);
                     }}
                   >

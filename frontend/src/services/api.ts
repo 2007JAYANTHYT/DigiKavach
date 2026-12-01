@@ -1,17 +1,70 @@
 import axios from 'axios';
+import type { TokenResponse } from '../types/auth';
 import { getApiBaseUrl } from '../utils/constants';
+import { clearAuthSession, getPersistentItem, saveAuthSession } from '../utils/secureStorage';
 
 const api = axios.create({
   baseURL: getApiBaseUrl(),
+  timeout: 20_000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
+let refreshPromise: Promise<TokenResponse> | null = null;
+
+/**
+ * Single-flight token refresh shared across Axios interceptors, app startup, and foreground resume.
+ * Preserves stored credentials on transient network/cold-start errors; clears session ONLY on 401/403.
+ */
+export async function performSingleFlightRefresh(): Promise<TokenResponse> {
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    const refreshToken = await getPersistentItem('refresh_token');
+    if (!refreshToken) {
+      const noTokErr = new Error('No refresh token available') as Error & { isMissingRefreshToken?: boolean };
+      noTokErr.isMissingRefreshToken = true;
+      throw noTokErr;
+    }
+
+    const response = await axios.post<TokenResponse>(
+      `${getApiBaseUrl()}/auth/refresh`,
+      { refresh_token: refreshToken },
+      { timeout: 20_000 }
+    );
+
+    const data = response.data;
+    await saveAuthSession(JSON.stringify(data.user), data.access_token, data.refresh_token);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('digikavach:session-refreshed', { detail: data }));
+    }
+    return data;
+  })();
+
+  try {
+    return await refreshPromise;
+  } catch (err: unknown) {
+    const status = (err as { response?: { status?: number } })?.response?.status;
+    const missingToken = Boolean((err as { isMissingRefreshToken?: boolean })?.isMissingRefreshToken);
+
+    // Only log user out when server explicitly rejects the refresh token (401/403) or token is absent
+    if (missingToken || status === 401 || status === 403) {
+      await clearAuthSession();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('digikavach:session-expired'));
+      }
+    }
+    throw err;
+  } finally {
+    refreshPromise = null;
+  }
+}
+
 api.interceptors.request.use(
-  (config) => {
+  async (config) => {
     config.baseURL = getApiBaseUrl();
-    const token = localStorage.getItem('access_token');
+    const token = localStorage.getItem('access_token') || (await getPersistentItem('access_token'));
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -33,31 +86,12 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !isAuthEndpoint && !originalRequest?._retry) {
       originalRequest._retry = true;
-
       try {
-        const refreshToken = localStorage.getItem('refresh_token');
-        if (!refreshToken) {
-          throw new Error('No refresh token');
-        }
-
-        const response = await axios.post(`${getApiBaseUrl()}/auth/refresh`, {
-          refresh_token: refreshToken,
-        });
-
-        const { access_token, refresh_token } = response.data;
-        localStorage.setItem('access_token', access_token);
-        localStorage.setItem('refresh_token', refresh_token);
-
-        originalRequest.headers.Authorization = `Bearer ${access_token}`;
+        const refreshed = await performSingleFlightRefresh();
+        originalRequest.headers.Authorization = `Bearer ${refreshed.access_token}`;
         return api(originalRequest);
-      } catch {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('user');
-        if (window.location.pathname !== '/login') {
-          window.location.href = '/login';
-        }
-        return Promise.reject(error);
+      } catch (refreshErr) {
+        return Promise.reject(refreshErr);
       }
     }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Menu, PhoneCall, X } from 'lucide-react';
 import { useAuth } from '../features/auth/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
@@ -11,7 +11,9 @@ import { Button } from './ui/Button';
 export function Navbar() {
   const { isAuthenticated, logout, getDashboardRoute } = useAuth();
   const { t } = useLanguage();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const isLoginPage = pathname === '/login';
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur transition-colors duration-200 dark:border-[#1f3358] dark:bg-[#0b1528]/95">
@@ -40,7 +42,7 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          <ThemeToggle compact />
+          {!isLoginPage && <ThemeToggle compact />}
           <LanguageSwitcher />
           {isAuthenticated ? (
             <>
@@ -70,7 +72,7 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
-          <ThemeToggle compact />
+          {!isLoginPage && <ThemeToggle compact />}
           <button
             type="button"
             className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#16284a]"

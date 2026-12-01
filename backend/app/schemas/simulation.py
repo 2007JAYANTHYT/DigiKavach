@@ -21,9 +21,9 @@ class SimulationResponse(BaseModel):
 
 
 class SimulationAttemptRequest(BaseModel):
-    scenario_id: str
+    scenario_id: str = Field(min_length=1, max_length=64)
     user_action: str = Field(pattern="^(reported|ignored|fell_for_it)$")
-    time_taken_seconds: int = 0
+    time_taken_seconds: int = Field(default=0, ge=0, le=86400)
 
 
 class SimulationAttemptResponse(BaseModel):

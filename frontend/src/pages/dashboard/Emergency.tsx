@@ -12,7 +12,7 @@ import { Card, CardBody } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Alert';
 import { Spinner } from '../../components/ui/Spinner';
-import { copyToClipboard } from '../../utils/helpers';
+import { copyToClipboard, sanitizeExternalUrl } from '../../utils/helpers';
 
 export function Emergency() {
   const { language, t } = useLanguage();
@@ -69,7 +69,7 @@ export function Emergency() {
             {copied ? t('emergency.copied') : t('emergency.copyHelpline')}
           </Button>
           <a
-            href={data?.portal_url || 'https://cybercrime.gov.in/'}
+            href={sanitizeExternalUrl(data?.portal_url, 'https://cybercrime.gov.in/')}
             target="_blank"
             rel="noopener noreferrer"
           >

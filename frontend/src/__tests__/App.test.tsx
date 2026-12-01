@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import axios from 'axios';
 import en from '../translations/en.json';
 import te from '../translations/te.json';
 import hi from '../translations/hi.json';
 import kn from '../translations/kn.json';
 import App from '../App';
+import { performSingleFlightRefresh } from '../services/api';
+import { sanitizeExternalUrl } from '../utils/helpers';
 
 describe('DigiKavach App Routing & Multilingual UI', () => {
   it('renders the landing page with DigiKavach branding, logo, and 1930 helpline CTA', () => {
@@ -31,10 +34,10 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
     expect(screen.getAllByText(/ವಂಚನೆಗಳು ನಿಮಗೆ ಹಾನಿ ಮಾಡುವ ಮೊದಲೇ ಗುರುತಿಸಿ/i).length).toBeGreaterThan(0);
   });
 
-  it('redirects unauthenticated users away from protected /dashboard and /admin routes', () => {
+  it('redirects unauthenticated users away from protected /dashboard and /admin routes', async () => {
     window.history.pushState({}, '', '/admin');
     render(<App />);
-    expect(screen.getByText(/Welcome Back to DigiKavach/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Welcome Back to DigiKavach/i)).toBeInTheDocument();
   });
 
   it('validates login form client-side and renders Google OAuth sign-in option', () => {
@@ -98,5 +101,46 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
         }
       }
     }
+  });
+
+  it('keeps login page locked to Day Mode without erasing saved Night Mode preference', () => {
+    localStorage.setItem('theme', JSON.stringify('dark'));
+    window.history.pushState({}, '', '/login');
+    const { unmount } = render(<App />);
+
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(screen.queryByRole('button', { name: /Switch to Night Mode/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Switch to Day Mode/i })).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('theme') || '""')).toBe('dark');
+
+    unmount();
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    localStorage.removeItem('theme');
+    document.documentElement.classList.remove('dark');
+  });
+
+  it('preserves auth session on transient network error and clears only on explicit 401/403', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 'u1', email: 'u@example.com' }));
+    localStorage.setItem('access_token', 'old-access');
+    localStorage.setItem('refresh_token', 'valid-refresh');
+
+    const postSpy = vi.spyOn(axios, 'post').mockRejectedValueOnce(new Error('Network Error'));
+    await expect(performSingleFlightRefresh()).rejects.toThrow('Network Error');
+    expect(localStorage.getItem('refresh_token')).toBe('valid-refresh');
+    expect(localStorage.getItem('access_token')).toBe('old-access');
+
+    postSpy.mockRejectedValueOnce({ response: { status: 401 } });
+    await expect(performSingleFlightRefresh()).rejects.toBeTruthy();
+    expect(localStorage.getItem('refresh_token')).toBeNull();
+    expect(localStorage.getItem('access_token')).toBeNull();
+    postSpy.mockRestore();
+  });
+
+  it('sanitizes unsafe external URL schemes to prevent javascript/data XSS', () => {
+    expect(sanitizeExternalUrl('javascript:alert(1)')).toBe('https://cybercrime.gov.in/');
+    expect(sanitizeExternalUrl('data:text/html,<script>alert(1)</script>')).toBe('https://cybercrime.gov.in/');
+    expect(sanitizeExternalUrl('https://sancharsaathi.gov.in/')).toBe('https://sancharsaathi.gov.in/');
   });
 });
