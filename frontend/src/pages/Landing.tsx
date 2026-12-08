@@ -104,14 +104,14 @@ export function Landing() {
                 </Link>
               </div>
             </div>
-            <div className="hidden lg:flex flex-col items-center justify-center rounded-3xl border border-sky-400/20 bg-[#0b132b]/70 p-8 text-center space-y-3 backdrop-blur-md animate-shield-aura">
+            <div className="hidden lg:flex flex-col items-center justify-center rounded-3xl border border-red-500/25 bg-black/75 p-8 text-center space-y-3 backdrop-blur-md animate-shield-aura">
               <div className="animate-shield-float">
                 <DigiKavachLogo size="xl" showText={false} inverted animated />
               </div>
               <p className="text-2xl font-extrabold tracking-tight text-white">
-                Digi<span className="bg-gradient-to-r from-[#A5B4FC] to-[#38BDF8] bg-clip-text text-transparent">Kavach</span>
+                Digi<span className="bg-gradient-to-r from-[#fb7185] to-[#ef4444] bg-clip-text text-transparent">Kavach</span>
               </p>
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-sky-300">
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-rose-300">
                 {t('landingExtra.shieldSub')}
               </p>
               <p className="text-xs text-slate-300">{t('app.tagline')}</p>

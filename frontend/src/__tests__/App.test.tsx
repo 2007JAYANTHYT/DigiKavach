@@ -203,17 +203,21 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
     localStorage.removeItem('refresh_token');
   });
 
-  it('renders 1:1 square DigiKavach logo and interactive LogoEntrySplash animation', () => {
+  it('renders 1:1 square DigiKavach logo and video LogoEntrySplash animation', () => {
     const { container } = render(<DigiKavachLogo size="lg" />);
-    const svg = container.querySelector('svg');
-    expect(svg).toBeInTheDocument();
-    expect(svg?.getAttribute('viewBox')).toBe('0 0 64 64');
-    expect(svg?.getAttribute('width')).toBe('64');
-    expect(svg?.getAttribute('height')).toBe('64');
+    const logoImg = container.querySelector('img');
+    expect(logoImg).toBeInTheDocument();
+    expect(logoImg?.getAttribute('src')).toBe('/brand/logo.png');
+    expect(logoImg?.getAttribute('width')).toBe(logoImg?.getAttribute('height'));
+    expect(logoImg?.className).toContain('aspect-square');
 
-    render(<LogoEntrySplash forceShow />);
+    const splashRender = render(<LogoEntrySplash forceShow />);
     const splash = screen.getByRole('status', { name: /DigiKavach app opening animation/i });
+    const videoEl = splashRender.container.querySelector('video');
     expect(splash).toBeInTheDocument();
+    expect(videoEl).toBeInTheDocument();
+    expect(videoEl?.getAttribute('src')).toBe('/brand/intro.mp4');
+    expect(videoEl?.getAttribute('poster')).toBe('/brand/logo.png');
     fireEvent.click(splash);
   });
 
