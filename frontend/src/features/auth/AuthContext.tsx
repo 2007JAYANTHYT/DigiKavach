@@ -16,8 +16,8 @@ import {
 interface AuthContextType extends AuthState {
   oauthError: string | null;
   reportOAuthError: (message: string | null) => void;
-  login: (credentials: LoginRequest) => Promise<void>;
-  register: (data: RegisterRequest) => Promise<void>;
+  login: (credentials: LoginRequest) => Promise<User>;
+  register: (data: RegisterRequest) => Promise<User>;
   completeSupabaseLogin: (supabaseToken: string, userType?: string, language?: string) => Promise<User>;
   logout: () => void;
   getDashboardRoute: () => string;
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userRef = useRef<User | null>(null);
   const initialSyncResolvedRef = useRef(canResolveSync);
 
-  const persistSession = useCallback(async (response: TokenResponse) => {
+  const persistSession = useCallback(async (response: TokenResponse): Promise<User> => {
     userRef.current = response.user;
     setUser(response.user);
     setAccessToken(response.access_token);
@@ -60,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.dispatchEvent(new CustomEvent('digikavach:language-sync', { detail: response.user.language }));
       }
     }
+    return response.user;
   }, []);
 
   const clearLocalAuthState = useCallback(() => {
@@ -148,21 +149,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
 
             if (needsRefresh && isOnline) {
-              // Wait up to 5s on cold launch so dashboard queries start with a fresh access token,
-              // but never clear the session on network/timeout errors and never hang loading forever.
-              try {
-                const refreshed = await Promise.race([
-                  performSingleFlightRefresh(),
-                  new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
-                ]);
-                if (active && refreshed) {
-                  userRef.current = refreshed.user;
-                  setUser(refreshed.user);
-                  setAccessToken(refreshed.access_token);
-                  setRefreshToken(refreshed.refresh_token);
+              if (!storedToken) {
+                // Only block startup briefly if access_token was missing while refresh_token is present
+                try {
+                  const refreshed = await Promise.race([
+                    performSingleFlightRefresh(),
+                    new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000)),
+                  ]);
+                  if (active && refreshed) {
+                    userRef.current = refreshed.user;
+                    setUser(refreshed.user);
+                    setAccessToken(refreshed.access_token);
+                    setRefreshToken(refreshed.refresh_token);
+                  }
+                } catch {
+                  // Transient errors preserve cached session; 401/403 triggers digikavach:session-expired
                 }
-              } catch {
-                // Transient errors preserve cached session; 401/403 triggers digikavach:session-expired
+              } else {
+                // Hydrate dashboard immediately and silently refresh token in the background
+                void performSingleFlightRefresh()
+                  .then((refreshed) => {
+                    if (active && refreshed) {
+                      userRef.current = refreshed.user;
+                      setUser(refreshed.user);
+                      setAccessToken(refreshed.access_token);
+                      setRefreshToken(refreshed.refresh_token);
+                    }
+                  })
+                  .catch(() => {});
               }
             }
             return;
@@ -244,17 +258,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [completeSupabaseLogin]);
 
   const login = useCallback(
-    async (credentials: LoginRequest) => {
+    async (credentials: LoginRequest): Promise<User> => {
       const response = await loginUser(credentials);
-      await persistSession(response);
+      return persistSession(response);
     },
     [persistSession]
   );
 
   const register = useCallback(
-    async (data: RegisterRequest) => {
+    async (data: RegisterRequest): Promise<User> => {
       const response = await registerUser(data);
-      await persistSession(response);
+      return persistSession(response);
     },
     [persistSession]
   );
@@ -280,7 +294,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       accessToken,
       refreshToken,
-      isAuthenticated: !!user && !!accessToken,
+      isAuthenticated: Boolean(user && (accessToken || refreshToken)),
       isLoading,
       oauthError,
       reportOAuthError: setOauthError,

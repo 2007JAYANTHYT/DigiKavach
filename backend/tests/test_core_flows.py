@@ -23,6 +23,23 @@ async def _register_and_get_headers(client: AsyncClient, email: str = "learner@e
 
 
 @pytest.mark.asyncio
+async def test_scam_lab_repeated_correct_evaluations_succeed(client: AsyncClient):
+    headers = await _register_and_get_headers(client, "scamrepeat@example.com")
+    sims = (await client.get("/api/v1/simulations", headers=headers)).json()
+    scenario_id = sims[0]["id"]
+
+    # Repeatedly evaluating the same scenario (3+ times) must never raise MultipleResultsFound
+    for _ in range(4):
+        resp = await client.post(
+            "/api/v1/simulations/attempts",
+            json={"scenario_id": scenario_id, "user_action": "reported", "time_taken_seconds": 12},
+            headers=headers,
+        )
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["is_correct"] is True
+
+
+@pytest.mark.asyncio
 async def test_learning_quiz_simulation_score_workflow(client: AsyncClient):
     headers = await _register_and_get_headers(client)
 

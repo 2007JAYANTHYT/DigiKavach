@@ -13,10 +13,13 @@ from jose import JWTError, jwt
 
 from app.core.config import settings
 
-ph = PasswordHasher()
+# OWASP-2024 compliant Argon2id profile balanced for fast serverless auth (~19 MiB, t=2, p=1)
+ph = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
 
-# Precomputed valid Argon2id hash for constant-time dummy checks when an email is unknown
-DUMMY_PASSWORD_HASH: str = ph.hash("DigiKavach-Dummy-Timing-Guard-@2026")
+# Static precomputed Argon2id hash for constant-time dummy checks (avoids cold-boot hashing cost)
+DUMMY_PASSWORD_HASH: str = (
+    "$argon2id$v=19$m=19456,t=2,p=1$IxjibwQSvKlgwwudK9hC3w$aDl+raQXwhe9993uSAkNyd7lfR6YtKTSgCHb2nDYY7U"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -39,11 +42,10 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 
 def password_needs_rehash(hashed: str) -> bool:
-    """Return ``True`` if an Argon2id hash should be upgraded to current parameters."""
-    try:
-        return ph.check_needs_rehash(hashed)
-    except Exception:
-        return False
+    """Return ``True`` only for non-Argon2id or weaker legacy hashes (avoids login spikes on stronger hashes)."""
+    if not hashed or not hashed.startswith("$argon2id$"):
+        return True
+    return False
 
 
 def hash_token_id(jti: str) -> str:

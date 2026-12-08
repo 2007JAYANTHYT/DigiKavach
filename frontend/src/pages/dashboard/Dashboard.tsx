@@ -39,7 +39,7 @@ export function Dashboard() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">
+            <h1 className="text-2xl font-bold text-[#0b132b] dark:text-slate-100">
               {t('dashboard.welcome')}, {user?.name || t('dashboard.learnerFallback')}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300">{t('app.tagline')}</p>
@@ -55,7 +55,7 @@ export function Dashboard() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Card variant="navy">
                 <CardBody className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#bac8ff]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-sky-300">
                     {t('dashboard.scoreLabel')}
                   </p>
                   <p className="text-4xl font-extrabold text-white">{Math.round(data?.score.overall_score || 0)}/100</p>
@@ -70,7 +70,7 @@ export function Dashboard() {
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t('dashboard.modulesDone')}
                   </p>
-                  <p className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{data?.score.modules_completed || 0} / 20</p>
+                  <p className="text-3xl font-bold text-[#0b132b] dark:text-slate-100">{data?.score.modules_completed || 0} / 20</p>
                   <Progress value={data?.score.modules_completed || 0} max={20} />
                 </CardBody>
               </Card>
@@ -80,7 +80,7 @@ export function Dashboard() {
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t('dashboard.quizAvg')}
                   </p>
-                  <p className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{Math.round(data?.score.quiz_score || 0)}%</p>
+                  <p className="text-3xl font-bold text-[#0b132b] dark:text-slate-100">{Math.round(data?.score.quiz_score || 0)}%</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {t('dashboard.simAvgLabel')} {Math.round(data?.score.simulation_score || 0)}%
                   </p>
@@ -94,10 +94,10 @@ export function Dashboard() {
                   </p>
                   <div className="flex items-center gap-2">
                     <Flame className="h-7 w-7 text-amber-500" />
-                    <p className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{data?.streak || 0}</p>
+                    <p className="text-3xl font-bold text-[#0b132b] dark:text-slate-100">{data?.streak || 0}</p>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    <Award className="inline h-3.5 w-3.5 mr-1 text-[#3b5bdb] dark:text-[#74c0fc]" />
+                    <Award className="inline h-3.5 w-3.5 mr-1 text-indigo-600 dark:text-sky-300" />
                     {(data?.achievements || []).filter((a) => a.earned_at).length} {t('dashboard.badgesEarnedLabel')}
                   </p>
                 </CardBody>
@@ -109,24 +109,24 @@ export function Dashboard() {
         )}
 
         <div>
-          <h2 className="text-lg font-bold text-[#0f1f3d] dark:text-slate-100 mb-4">{t('dashboard.quickActions')}</h2>
+          <h2 className="text-lg font-bold text-[#0b132b] dark:text-slate-100 mb-4">{t('dashboard.quickActions')}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {tools.map((tool) => {
               const Icon = tool.icon;
               return (
                 <Link key={tool.to} to={tool.to}>
-                  <Card className="dk-card-interactive h-full hover:border-[#3b5bdb] dark:hover:border-[#748ffc]">
+                  <Card className="dk-card-interactive h-full hover:border-indigo-500/60 dark:hover:border-sky-400/50">
                     <CardBody className="space-y-2">
                       <div
                         className={`flex h-10 w-10 items-center justify-center rounded-xl ${
                           tool.danger
                             ? 'bg-red-50 text-[#e03131] dark:bg-red-950/60 dark:text-red-300'
-                            : 'bg-[#f0f4ff] text-[#3b5bdb] dark:bg-[#16284a] dark:text-[#74c0fc]'
+                            : 'bg-indigo-50 text-indigo-700 dark:bg-[#132247] dark:text-sky-300'
                         }`}
                       >
                         <Icon className="h-5 w-5" />
                       </div>
-                      <h3 className="font-bold text-[#0f1f3d] dark:text-slate-100">{tool.title}</h3>
+                      <h3 className="font-bold text-[#0b132b] dark:text-slate-100">{tool.title}</h3>
                       <p className="text-sm text-slate-600 dark:text-slate-300">{tool.desc}</p>
                     </CardBody>
                   </Card>

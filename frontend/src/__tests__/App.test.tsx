@@ -1,12 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import axios from 'axios';
 import en from '../translations/en.json';
 import te from '../translations/te.json';
 import hi from '../translations/hi.json';
 import kn from '../translations/kn.json';
 import App from '../App';
-import { performSingleFlightRefresh } from '../services/api';
+import { DigiKavachLogo } from '../components/DigiKavachLogo';
+import { LogoEntrySplash } from '../components/LogoEntrySplash';
+import { ScamLab } from '../pages/dashboard/ScamLab';
+import { LanguageProvider } from '../contexts/LanguageContext';
+import { AuthProvider } from '../features/auth/AuthContext';
+import api, { performSingleFlightRefresh } from '../services/api';
 import { sanitizeExternalUrl } from '../utils/helpers';
 
 describe('DigiKavach App Routing & Multilingual UI', () => {
@@ -171,9 +178,91 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
     window.history.pushState({}, '', '/');
     render(<App />);
     expect(await screen.findByText(/Welcome back, Ananya/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Start Learning Free/i)).not.toBeInTheDocument();
 
     localStorage.removeItem('user');
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
+  });
+
+  it('keeps user authenticated with stored user and refresh token even before access token refresh finishes', async () => {
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ id: 'u-ref', email: 'ref@example.com', name: 'Karthik', role: 'student', language: 'en' })
+    );
+    localStorage.removeItem('access_token');
+    localStorage.setItem('refresh_token', 'valid-refresh-token');
+    const postSpy = vi.spyOn(axios, 'post').mockRejectedValue(new Error('Network Error'));
+
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(await screen.findByText(/Welcome back, Karthik/i, {}, { timeout: 3000 })).toBeInTheDocument();
+
+    postSpy.mockRestore();
+    localStorage.removeItem('user');
+    localStorage.removeItem('refresh_token');
+  });
+
+  it('renders 1:1 square DigiKavach logo and interactive LogoEntrySplash animation', () => {
+    const { container } = render(<DigiKavachLogo size="lg" />);
+    const svg = container.querySelector('svg');
+    expect(svg).toBeInTheDocument();
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 64 64');
+    expect(svg?.getAttribute('width')).toBe('64');
+    expect(svg?.getAttribute('height')).toBe('64');
+
+    render(<LogoEntrySplash forceShow />);
+    const splash = screen.getByRole('status', { name: /DigiKavach app opening animation/i });
+    expect(splash).toBeInTheDocument();
+    fireEvent.click(splash);
+  });
+
+  it('shows visible error alert in ScamLab when evaluation fails instead of failing silently', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const getSpy = vi.spyOn(api, 'get').mockResolvedValue({
+      data: [
+        {
+          id: 'sc-1',
+          category_id: 'cat-1',
+          title: 'Fake KYC SMS',
+          difficulty: 'beginner',
+          scenario_data: JSON.stringify({
+            channel: 'SMS',
+            sender: 'VM-KYCDEM',
+            fictional_message: 'Your KYC is expiring. Tap link now.',
+            choices: [
+              { action: 'reported', label: 'Report & block sender' },
+              { action: 'fell_for_it', label: 'Click link immediately' },
+            ],
+            correct_action: 'reported',
+            explanation: 'Banks never ask for OTP or KYC via SMS links.',
+          }),
+          points_reward: 15,
+        },
+      ],
+    });
+    const postSpy = vi.spyOn(api, 'post').mockRejectedValueOnce({
+      response: { data: { detail: 'Simulated evaluation error' } },
+    });
+
+    render(
+      <QueryClientProvider client={qc}>
+        <LanguageProvider>
+          <AuthProvider>
+            <MemoryRouter>
+              <ScamLab />
+            </MemoryRouter>
+          </AuthProvider>
+        </LanguageProvider>
+      </QueryClientProvider>
+    );
+
+    const choiceBtn = await screen.findByRole('button', { name: /Report & block sender/i });
+    fireEvent.click(choiceBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Evaluate My Response/i }));
+
+    expect(await screen.findByText(/Simulated evaluation error/i)).toBeInTheDocument();
+    getSpy.mockRestore();
+    postSpy.mockRestore();
   });
 });

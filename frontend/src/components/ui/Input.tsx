@@ -22,8 +22,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           id={inputId}
           aria-invalid={!!error}
           className={cn(
-            'w-full rounded-xl border bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 transition-colors dark:bg-[#091326] dark:text-slate-100 dark:placeholder:text-slate-500',
-            error ? 'border-red-500 focus:border-red-600' : 'border-slate-300 focus:border-[#3b5bdb] dark:border-[#243b64] dark:focus:border-[#748ffc]',
+            'w-full rounded-xl border bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 transition-colors dark:bg-[#081024] dark:text-slate-100 dark:placeholder:text-slate-500',
+            error ? 'border-red-500 focus:border-red-600' : 'border-slate-300 focus:border-indigo-600 dark:border-[#1e2e52] dark:focus:border-sky-400',
             className
           )}
           {...props}

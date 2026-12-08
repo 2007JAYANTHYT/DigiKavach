@@ -1,11 +1,11 @@
 import axios from 'axios';
 import type { TokenResponse } from '../types/auth';
 import { getApiBaseUrl } from '../utils/constants';
-import { clearAuthSession, getPersistentItem, saveAuthSession } from '../utils/secureStorage';
+import { clearAuthSession, getNativeFirstItem, getPersistentItem, saveAuthSession } from '../utils/secureStorage';
 
 const api = axios.create({
   baseURL: getApiBaseUrl(),
-  timeout: 15_000,
+  timeout: 25_000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -21,18 +21,30 @@ export async function performSingleFlightRefresh(): Promise<TokenResponse> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
-    const refreshToken = await getPersistentItem('refresh_token');
+    const refreshToken = await getNativeFirstItem('refresh_token');
     if (!refreshToken) {
       const noTokErr = new Error('No refresh token available') as Error & { isMissingRefreshToken?: boolean };
       noTokErr.isMissingRefreshToken = true;
       throw noTokErr;
     }
 
-    const response = await axios.post<TokenResponse>(
-      `${getApiBaseUrl()}/auth/refresh`,
-      { refresh_token: refreshToken },
-      { timeout: 15_000 }
-    );
+    const postRefresh = () =>
+      axios.post<TokenResponse>(
+        `${getApiBaseUrl()}/auth/refresh`,
+        { refresh_token: refreshToken },
+        { timeout: 25_000 }
+      );
+
+    let response;
+    try {
+      response = await postRefresh();
+    } catch (firstErr: unknown) {
+      const st = (firstErr as { response?: { status?: number } })?.response?.status;
+      const isTransient = !(firstErr as { response?: unknown })?.response || st === 502 || st === 503 || st === 504;
+      if (!isTransient) throw firstErr;
+      await new Promise((r) => setTimeout(r, 700));
+      response = await postRefresh();
+    }
 
     const data = response.data;
     await saveAuthSession(JSON.stringify(data.user), data.access_token, data.refresh_token);

@@ -9,10 +9,10 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const cardVariantClasses: Record<CardVariant, string> = {
-  default: 'border-slate-200 bg-white dark:border-[#1f3358] dark:bg-[#0e1a30]',
-  navy: 'border-[#0f1f3d] bg-[#0f1f3d] text-white dark:border-[#284475] dark:bg-[#0f1f3d] dark:text-white',
-  info: 'border-2 border-[#3b5bdb] bg-[#f0f4ff] dark:border-[#4c6ef5] dark:bg-[#16284a]',
-  success: 'border-emerald-300 bg-emerald-50/40 dark:border-emerald-700/70 dark:bg-emerald-950/35',
+  default: 'border-slate-200/90 bg-white dark:border-[#1e2e52] dark:bg-[#0c162d]',
+  navy: 'border-[#1b2a63] bg-gradient-to-br from-[#081024] via-[#121f4a] to-[#312e81] text-white dark:border-[#2a3f78] dark:from-[#0b1533] dark:via-[#162457] dark:to-[#3730a3] dark:text-white',
+  info: 'border-2 border-indigo-500/80 bg-indigo-50/70 dark:border-sky-400/60 dark:bg-[#132247]',
+  success: 'border-emerald-300 bg-emerald-50/50 dark:border-emerald-700/70 dark:bg-emerald-950/35',
 };
 
 export function Card({ className, variant = 'default', children, ...props }: CardProps) {
@@ -32,7 +32,7 @@ export function Card({ className, variant = 'default', children, ...props }: Car
 
 export function CardHeader({ className, children, ...props }: CardProps) {
   return (
-    <div className={cn('border-b border-slate-100 px-6 py-4 dark:border-[#1c2f52]', className)} {...props}>
+    <div className={cn('border-b border-slate-100 px-6 py-4 dark:border-[#1e2e52]', className)} {...props}>
       {children}
     </div>
   );

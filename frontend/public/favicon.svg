@@ -1,23 +1,36 @@
-<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="dk-armor-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1e3a5f" />
-      <stop offset="55%" stop-color="#0f1f3d" />
-      <stop offset="100%" stop-color="#2b4acb" />
+    <linearGradient id="dk-plate" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050A18" />
+      <stop offset="52%" stop-color="#121F4A" />
+      <stop offset="100%" stop-color="#312E81" />
     </linearGradient>
-    <linearGradient id="dk-armor-bevel" x1="32" y1="4" x2="55" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4c6ef5" stop-opacity="0.45" />
-      <stop offset="100%" stop-color="#0f1f3d" stop-opacity="0.05" />
+    <linearGradient id="dk-plate-rim" x1="3" y1="3" x2="61" y2="61" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.85" />
+      <stop offset="55%" stop-color="#818CF8" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.85" />
+    </linearGradient>
+    <linearGradient id="dk-fill" x1="15" y1="11" x2="49" y2="53" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B132B" />
+      <stop offset="60%" stop-color="#1E2F6F" />
+      <stop offset="100%" stop-color="#4338CA" />
+    </linearGradient>
+    <linearGradient id="dk-rim" x1="15" y1="11" x2="49" y2="53" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#A5B4FC" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+    <linearGradient id="dk-ring" x1="23" y1="25" x2="41" y2="43" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#10B981" />
     </linearGradient>
   </defs>
-  <path d="M32 3L9 12.5V31.5C9 45.8 18.8 57.5 32 61C45.2 57.5 55 45.8 55 31.5V12.5L32 3Z" fill="url(#dk-armor-bg)" stroke="#91a7ff" stroke-width="2" />
-  <path d="M32 3L55 12.5V31.5C55 45.8 45.2 57.5 32 61V3Z" fill="url(#dk-armor-bevel)" />
-  <path d="M32 8.5L14.5 16V31.2C14.5 42.3 22 51.4 32 54.6C42 51.4 49.5 42.3 49.5 31.2V16L32 8.5Z" stroke="#dbe4ff" stroke-opacity="0.35" stroke-width="1.4" />
-  <path d="M32 11.5L35.5 15L32 18.5L28.5 15L32 11.5Z" fill="#f59f00" />
-  <path d="M19.5 23.5H25.5C29.4 23.5 31.5 26 31.5 31.5C31.5 37 29.4 39.5 25.5 39.5H19.5V23.5Z" stroke="#ffffff" stroke-width="2.8" stroke-linejoin="round" />
-  <path d="M35 23.5V39.5M44.5 23.5L36.5 31.5L44.5 39.5" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M32 43.5V49.5M23 43.5L27 46.5M41 43.5L37 46.5" stroke="#748ffc" stroke-width="1.8" stroke-linecap="round" />
-  <circle cx="32" cy="50" r="2" fill="#f59f00" />
-  <circle cx="22.5" cy="43.5" r="1.6" fill="#38bdf8" />
-  <circle cx="41.5" cy="43.5" r="1.6" fill="#38bdf8" />
+  <rect x="2.5" y="2.5" width="59" height="59" rx="16.5" fill="url(#dk-plate)" stroke="url(#dk-plate-rim)" stroke-width="2" />
+  <path d="M32 3.5H45C54.1 3.5 60.5 9.9 60.5 19V32L32 3.5Z" fill="#38BDF8" fill-opacity="0.09" />
+  <circle cx="32" cy="32" r="23.5" stroke="#38BDF8" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="3 4" />
+  <path d="M32 10.5L49 17.5V30.5C49 41.6 41.7 50 32 53.5C22.3 50 15 41.6 15 30.5V17.5L32 10.5Z" fill="url(#dk-fill)" stroke="url(#dk-rim)" stroke-width="2.1" stroke-linejoin="round" />
+  <path d="M32 10.5L49 17.5V30.5C49 41.6 41.7 50 32 53.5V10.5Z" fill="#38BDF8" fill-opacity="0.12" />
+  <path d="M32 14.5L34.9 17.4L32 20.3L29.1 17.4L32 14.5Z" fill="#F59E0B" />
+  <circle cx="32" cy="33.8" r="9.6" fill="#0EA5E9" fill-opacity="0.16" stroke="url(#dk-ring)" stroke-width="2.2" />
+  <path d="M27.3 34.1L30.8 37.6L37.5 30.1" stroke="#FFFFFF" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

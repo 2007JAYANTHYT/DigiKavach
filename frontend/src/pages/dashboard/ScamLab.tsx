@@ -49,7 +49,12 @@ export function ScamLab() {
     setActiveId(id);
     setSelectedAction('');
     setResult(null);
+    submitMutation.reset();
   };
+
+  const submitErrorDetail = (
+    submitMutation.error as { response?: { data?: { detail?: string } } } | null
+  )?.response?.data?.detail;
 
   return (
     <DashboardLayout>
@@ -93,6 +98,13 @@ export function ScamLab() {
             </div>
 
             <div className="lg:col-span-2">
+              {activeScenario && !payload && (
+                <Card>
+                  <CardBody>
+                    <Alert variant="error">{t('common.loadError')}</Alert>
+                  </CardBody>
+                </Card>
+              )}
               {activeScenario && payload && (
                 <Card>
                   <CardBody className="space-y-6">
@@ -117,8 +129,11 @@ export function ScamLab() {
                         <button
                           key={choice.action}
                           type="button"
-                          onClick={() => setSelectedAction(choice.action)}
-                          disabled={!!result}
+                          onClick={() => {
+                            setSelectedAction(choice.action);
+                            if (submitMutation.isError) submitMutation.reset();
+                          }}
+                          disabled={!!result || submitMutation.isPending}
                           className={`w-full text-left rounded-xl border-2 p-4 text-sm font-medium transition-colors cursor-pointer ${
                             selectedAction === choice.action
                               ? 'border-[#3b5bdb] bg-[#f0f4ff] text-[#0f1f3d] dark:border-[#748ffc] dark:bg-[#16284a] dark:text-slate-100'
@@ -131,20 +146,28 @@ export function ScamLab() {
                     </div>
 
                     {!result ? (
-                      <Button
-                        size="lg"
-                        disabled={!selectedAction}
-                        isLoading={submitMutation.isPending}
-                        onClick={() =>
-                          submitMutation.mutate({
-                            scenario_id: activeScenario.id,
-                            user_action: selectedAction,
-                          })
-                        }
-                      >
-                        <ShieldCheck className="h-5 w-5" />
-                        {t('scamLab.evaluateBtn')}
-                      </Button>
+                      <div className="space-y-3">
+                        {submitMutation.isError && (
+                          <Alert variant="error">
+                            {submitErrorDetail || t('common.loadError')}
+                          </Alert>
+                        )}
+                        <Button
+                          size="lg"
+                          disabled={!selectedAction || submitMutation.isPending}
+                          isLoading={submitMutation.isPending}
+                          onClick={() => {
+                            if (!selectedAction || submitMutation.isPending) return;
+                            submitMutation.mutate({
+                              scenario_id: activeScenario.id,
+                              user_action: selectedAction,
+                            });
+                          }}
+                        >
+                          <ShieldCheck className="h-5 w-5" />
+                          {t('scamLab.evaluateBtn')}
+                        </Button>
+                      </div>
                     ) : (
                       <div
                         className={`rounded-2xl border p-5 space-y-3 ${

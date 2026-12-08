@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,11 +8,14 @@ import { useAuth } from './features/auth/useAuth';
 import { performSingleFlightRefresh } from './services/api';
 import { extractSupabaseTokenFromNativeUrl } from './services/supabase';
 import { DASHBOARD_ROUTES, getApiBaseUrl } from './utils/constants';
-import { getPersistentItem, isJwtExpiredOrExpiringSoon } from './utils/secureStorage';
+import { getNativeFirstItem, getPersistentItem, isJwtExpiredOrExpiringSoon } from './utils/secureStorage';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
+import { useLanguage } from './hooks/useLanguage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
+import { LogoEntrySplash } from './components/LogoEntrySplash';
+import { Spinner } from './components/ui/Spinner';
 
 import { Landing } from './pages/Landing';
 import { About } from './pages/About';
@@ -58,42 +61,56 @@ const queryClient = new QueryClient({
 
 const handledNativeUrls = new Set<string>();
 
+function HomeRoute() {
+  const { isAuthenticated, isLoading, getDashboardRoute } = useAuth();
+  const { t } = useLanguage();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-[#f4f7fc] px-4 text-center dark:bg-[#050a18]">
+        <Spinner label={t('common.loading')} />
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to={getDashboardRoute()} replace />;
+  }
+
+  return <Landing />;
+}
+
 function AndroidBackHandler() {
   const navigate = useNavigate();
   const location = useLocation();
   const { setLockedLight } = useTheme();
   const { isAuthenticated, isLoading, getDashboardRoute, completeSupabaseLogin, reportOAuthError } = useAuth();
-  const handledInitialLaunchRef = useRef(false);
+  const isAuthenticatedRef = useRef(isAuthenticated);
+  useEffect(() => {
+    isAuthenticatedRef.current = isAuthenticated;
+  }, [isAuthenticated]);
 
   // Keep Login page permanently on clean Day theme regardless of in-app Night Mode setting
   useEffect(() => {
     setLockedLight(location.pathname === '/login');
   }, [location.pathname, setLockedLight]);
 
+  // Pre-warm serverless cloud backend & Postgres connection on app launch so login/resume is instant
   useEffect(() => {
-    if (isLoading) return;
-    if (!isAuthenticated) {
-      handledInitialLaunchRef.current = true;
-      return;
-    }
+    if (import.meta.env.MODE === 'test' || typeof fetch !== 'function') return;
+    void fetch(`${getApiBaseUrl()}/health`, { method: 'GET', keepalive: true }).catch(() => {});
+  }, []);
 
-    // Authenticated users visiting /login, /register, or OAuth callback go to their dashboard.
+  useEffect(() => {
+    if (isLoading || !isAuthenticated) return;
+
     if (
+      location.pathname === '/' ||
       location.pathname === '/login' ||
       location.pathname === '/register' ||
       location.pathname === '/auth/callback'
     ) {
-      handledInitialLaunchRef.current = true;
       navigate(getDashboardRoute(), { replace: true });
-      return;
-    }
-
-    // On initial app cold launch (e.g., reopening Android APK at '/'), resume directly into workspace.
-    if (!handledInitialLaunchRef.current) {
-      handledInitialLaunchRef.current = true;
-      if (location.pathname === '/') {
-        navigate(getDashboardRoute(), { replace: true });
-      }
     }
   }, [getDashboardRoute, isAuthenticated, isLoading, location.pathname, navigate]);
 
@@ -135,11 +152,11 @@ function AndroidBackHandler() {
     });
 
     const stateListener = CapApp.addListener('appStateChange', ({ isActive }) => {
-      if (!isActive) return;
+      if (!isActive || !isAuthenticatedRef.current) return;
       void (async () => {
         const [accessTok, refreshTok] = await Promise.all([
-          getPersistentItem('access_token'),
-          getPersistentItem('refresh_token'),
+          getNativeFirstItem('access_token'),
+          getNativeFirstItem('refresh_token'),
         ]);
         if (refreshTok && (!accessTok || isJwtExpiredOrExpiringSoon(accessTok, 120))) {
           await performSingleFlightRefresh().catch(() => {});
@@ -172,10 +189,11 @@ export function App() {
         <LanguageProvider>
           <AuthProvider>
             <BrowserRouter>
+              <LogoEntrySplash />
               <AndroidBackHandler />
               <Routes>
                 {/* Public Routes */}
-                <Route path="/" element={<Landing />} />
+                <Route path="/" element={<HomeRoute />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/features" element={<Features />} />
                 <Route path="/privacy" element={<Privacy />} />

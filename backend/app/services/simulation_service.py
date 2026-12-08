@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import List, Optional
 
 from sqlalchemy import select
@@ -45,18 +46,28 @@ async def submit_attempt(
     if not scenario:
         raise ValueError("Simulation scenario not found")
 
-    is_correct = req.user_action == "reported"
+    expected_action = "reported"
+    try:
+        parsed = json.loads(scenario.scenario_data)
+        if isinstance(parsed, dict) and isinstance(parsed.get("correct_action"), str):
+            expected_action = parsed["correct_action"]
+    except (ValueError, TypeError):
+        pass
+
+    is_correct = req.user_action == expected_action
     score = float(scenario.points) if is_correct else 0.0
 
     prev_correct = (
         await db.execute(
-            select(SimulationAttempt).where(
+            select(SimulationAttempt.id)
+            .where(
                 SimulationAttempt.user_id == user_id,
                 SimulationAttempt.scenario_id == req.scenario_id,
                 SimulationAttempt.is_correct == True,  # noqa: E712
             )
+            .limit(1)
         )
-    ).scalar_one_or_none()
+    ).scalars().first() is not None
 
     attempt = SimulationAttempt(
         user_id=user_id,

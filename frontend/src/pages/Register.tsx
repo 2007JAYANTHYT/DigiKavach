@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { Card, CardBody } from '../components/ui/Card';
@@ -10,7 +10,7 @@ import { DigiKavachLogo } from '../components/DigiKavachLogo';
 import { GoogleAuthButton } from '../components/GoogleAuthButton';
 import { useAuth } from '../features/auth/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
-import { DASHBOARD_ROUTES, SUPPORTED_LANGUAGES, USER_TYPES } from '../utils/constants';
+import { DASHBOARD_ROUTES, SUPPORTED_LANGUAGES, USER_TYPES, getApiBaseUrl } from '../utils/constants';
 import { isValidEmail, validatePassword } from '../utils/helpers';
 import type { UserRole } from '../types/auth';
 import type { SupportedLanguage } from '../types/common';
@@ -28,6 +28,11 @@ export function Register() {
   const [prefLang, setPrefLang] = useState<SupportedLanguage>(language);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test' || typeof fetch !== 'function') return;
+    void fetch(`${getApiBaseUrl()}/health`, { method: 'GET', keepalive: true }).catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -79,7 +84,7 @@ export function Register() {
               <div className="flex justify-center animate-shield-float">
                 <DigiKavachLogo size="lg" showText={false} />
               </div>
-              <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('auth.registerTitle')}</h1>
+              <h1 className="text-2xl font-bold text-[#0b132b] dark:text-slate-100">{t('auth.registerTitle')}</h1>
               <p className="text-sm text-slate-600 dark:text-slate-300">{t('auth.registerSubtitle')}</p>
             </div>
 
@@ -154,6 +159,11 @@ export function Register() {
               <Button type="submit" className="w-full" size="lg" isLoading={submitting}>
                 {t('auth.createAccount')}
               </Button>
+              {submitting && (
+                <p className="text-center text-xs font-medium text-slate-500 dark:text-slate-300">
+                  {t('common.slowConnection')}
+                </p>
+              )}
             </form>
 
             <GoogleAuthButton
@@ -165,7 +175,7 @@ export function Register() {
 
             <p className="text-center text-sm text-slate-600 dark:text-slate-300">
               {t('auth.hasAccount')}{' '}
-              <Link to="/login" className="font-semibold text-[#3b5bdb] dark:text-[#74c0fc] hover:underline">
+              <Link to="/login" className="font-semibold text-[#4338ca] dark:text-[#38bdf8] hover:underline">
                 {t('auth.signIn')}
               </Link>
             </p>

@@ -64,7 +64,7 @@ export function SeniorDashboard() {
   return (
     <SeniorLayout>
       <div className="space-y-8">
-        <div className="rounded-3xl bg-[#0f1f3d] p-6 sm:p-8 text-white space-y-5">
+        <div className="dk-mesh-hero rounded-3xl border border-sky-400/20 p-6 sm:p-8 text-white space-y-5 shadow-lg">
           <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">{t('senior.title')}</h1>
           <p className="text-xl text-slate-200">{t('senior.subtitle')}</p>
 
@@ -72,7 +72,7 @@ export function SeniorDashboard() {
             <button
               type="button"
               onClick={handleSpeakIntro}
-              className="inline-flex items-center gap-3 rounded-2xl bg-[#3b5bdb] px-6 py-4 text-xl font-bold text-white hover:bg-[#364fc7] cursor-pointer"
+              className="inline-flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[#4338ca] to-[#0284c7] px-6 py-4 text-xl font-bold text-white shadow-md hover:from-[#4f46e5] hover:to-[#0ea5e9] cursor-pointer"
             >
               {speaking ? <VolumeX className="h-7 w-7" /> : <Volume2 className="h-7 w-7" />}
               <span>{speaking ? t('senior.stopAudio') : t('senior.listen')}</span>
@@ -102,13 +102,13 @@ export function SeniorDashboard() {
                 key={sit.id}
                 type="button"
                 onClick={() => navigate(`/senior/situation/${sit.id}`)}
-                className="dk-card-interactive flex items-start gap-4 rounded-3xl border-3 border-[#1e3a5f] bg-white p-6 text-left shadow-sm hover:bg-[#f0f4ff] dark:border-[#3b5bdb] dark:bg-[#0e1a30] dark:hover:bg-[#16284a] cursor-pointer"
+                className="dk-card-interactive flex items-start gap-4 rounded-3xl border-3 border-[#1b2a63] bg-white p-6 text-left shadow-sm hover:bg-indigo-50/70 dark:border-sky-400/60 dark:bg-[#0c162d] dark:hover:bg-[#132247] cursor-pointer"
               >
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#0f1f3d] text-white dark:bg-[#3b5bdb]">
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#121f4a] to-[#4338ca] text-white dark:from-[#4338ca] dark:to-[#0284c7]">
                   <Icon className="h-9 w-9" />
                 </span>
                 <div className="space-y-1.5">
-                  <h2 className="text-2xl font-extrabold text-[#0f1f3d] dark:text-slate-100 leading-snug">
+                  <h2 className="text-2xl font-extrabold text-[#0b132b] dark:text-slate-100 leading-snug">
                     {sit.titles[language] || sit.titles.en}
                   </h2>
                   <p className="text-lg text-slate-700 dark:text-slate-300 leading-relaxed">

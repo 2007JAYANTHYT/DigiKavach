@@ -147,15 +147,15 @@ def _render_android_portal_html() -> str:
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>DigiKavach — Android Cyber Safety App</title>
   <style>
-    body{{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#091326;color:#f1f5f9;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}}
-    .card{{max-width:460px;width:100%;background:#0f1d38;border:1px solid #1e3a6d;border-radius:20px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.45)}}
-    .badge{{display:inline-block;background:#172b52;color:#7dd3fc;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase}}
+    body{{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#050a18;color:#f1f5f9;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}}
+    .card{{max-width:460px;width:100%;background:#0c162d;border:1px solid #1e2e52;border-radius:20px;padding:28px;box-shadow:0 24px 56px rgba(0,0,0,.55)}}
+    .badge{{display:inline-block;background:#16244f;color:#38bdf8;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase}}
     h1{{margin:14px 0 8px;font-size:28px;color:#fff}}
     p{{margin:0 0 18px;line-height:1.55;color:#cbd5e1;font-size:15px}}
-    .btn{{display:block;text-align:center;background:#2563eb;color:#fff;text-decoration:none;font-weight:700;padding:14px 18px;border-radius:12px;margin:14px 0}}
-    .pill{{background:#122447;border:1px solid #284b8c;color:#93c5fd;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:600;text-align:center}}
-    .meta{{margin-top:18px;font-size:13px;color:#94a3b8;border-top:1px solid #1e335c;padding-top:14px}}
-    a.link{{color:#60a5fa}}
+    .btn{{display:block;text-align:center;background:linear-gradient(135deg,#4338ca,#0284c7);color:#fff;text-decoration:none;font-weight:700;padding:14px 18px;border-radius:12px;margin:14px 0}}
+    .pill{{background:#111d42;border:1px solid #2b4280;color:#7dd3fc;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:600;text-align:center}}
+    .meta{{margin-top:18px;font-size:13px;color:#94a3b8;border-top:1px solid #1e2e52;padding-top:14px}}
+    a.link{{color:#38bdf8}}
   </style>
 </head>
 <body>

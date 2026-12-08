@@ -72,7 +72,7 @@ export async function signInWithGoogleOAuth(options?: {
         skipBrowserRedirect: true,
         queryParams: {
           access_type: 'offline',
-          prompt: 'consent',
+          prompt: 'select_account',
         },
       },
     });
@@ -90,7 +90,7 @@ export async function signInWithGoogleOAuth(options?: {
       redirectTo: `${window.location.origin}/auth/callback`,
       queryParams: {
         access_type: 'offline',
-        prompt: 'consent',
+        prompt: 'select_account',
       },
     },
   });

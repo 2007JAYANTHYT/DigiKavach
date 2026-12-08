@@ -5,7 +5,7 @@ import { DigiKavachLogo } from './DigiKavachLogo';
 export function Footer() {
   const { t } = useLanguage();
   return (
-    <footer className="border-t border-slate-200 bg-[#0f1f3d] text-slate-200">
+    <footer className="border-t border-slate-200 dark:border-[#1e2e52] bg-[#050a18] text-slate-200">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 md:grid-cols-3">
           <div className="space-y-3">

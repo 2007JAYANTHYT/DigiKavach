@@ -1,16 +1,17 @@
 {
   "name": "DigiKavach",
   "short_name": "DigiKavach",
-  "description": "AI-Powered Cyber Safety and Digital Fraud Awareness Platform",
+  "description": "AI-Powered Cyber Safety & Digital Fraud Awareness Platform for India",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f1f3d",
-  "theme_color": "#0f1f3d",
+  "background_color": "#050a18",
+  "theme_color": "#0b132b",
   "icons": [
     {
       "src": "/favicon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }

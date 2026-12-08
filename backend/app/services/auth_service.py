@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import secrets
 import uuid
@@ -61,14 +62,11 @@ async def _issue_session_tokens(db: AsyncSession, user: User) -> tuple[str, str]
     return access, refresh
 
 
-async def build_user_response(db: AsyncSession, user: User) -> UserResponse:
-    """Serialize a User ORM object with profile avatar and cyber safety score."""
-    profile_res = await db.execute(select(UserProfile).where(UserProfile.user_id == user.id))
-    profile = profile_res.scalar_one_or_none()
-
-    score_res = await db.execute(select(CyberSafetyScore).where(CyberSafetyScore.user_id == user.id))
-    score = score_res.scalar_one_or_none()
-
+def _serialize_user_response(
+    user: User,
+    avatar_url: Optional[str],
+    overall_score: Optional[float],
+) -> UserResponse:
     return UserResponse(
         id=user.id,
         email=user.email,
@@ -77,11 +75,28 @@ async def build_user_response(db: AsyncSession, user: User) -> UserResponse:
         role=user.role_name,
         language=user.preferred_language,
         preferred_language=user.preferred_language,
-        avatar_url=profile.avatar_url if profile else None,
-        cyber_score=score.overall_score if score else 0.0,
+        avatar_url=avatar_url,
+        cyber_score=overall_score if overall_score is not None else 0.0,
         is_active=user.is_active,
         created_at=user.created_at,
     )
+
+
+async def build_user_response(db: AsyncSession, user: User) -> UserResponse:
+    """Serialize a User ORM object with profile avatar and cyber safety score in a single query."""
+    row = (
+        await db.execute(
+            select(UserProfile.avatar_url, CyberSafetyScore.overall_score)
+            .select_from(User)
+            .outerjoin(UserProfile, UserProfile.user_id == User.id)
+            .outerjoin(CyberSafetyScore, CyberSafetyScore.user_id == User.id)
+            .where(User.id == user.id)
+            .limit(1)
+        )
+    ).first()
+    avatar_url = row[0] if row else None
+    overall_score = row[1] if row else 0.0
+    return _serialize_user_response(user, avatar_url, overall_score)
 
 
 async def _ensure_role_exists(db: AsyncSession, role_name: str) -> None:
@@ -100,9 +115,10 @@ async def register_user(db: AsyncSession, req: RegisterRequest) -> TokenResponse
 
     await _ensure_role_exists(db, req.user_type)
 
+    hashed_pw = await asyncio.to_thread(hash_password, req.password)
     user = User(
         email=normalized_email,
-        hashed_password=hash_password(req.password),
+        hashed_password=hashed_pw,
         full_name=req.name.strip(),
         role_name=req.user_type,
         preferred_language=req.language,
@@ -133,28 +149,38 @@ async def register_user(db: AsyncSession, req: RegisterRequest) -> TokenResponse
     await db.refresh(user)
 
     access, refresh = await _issue_session_tokens(db, user)
-    user_resp = await build_user_response(db, user)
+    user_resp = _serialize_user_response(user, None, 0.0)
     return TokenResponse(access_token=access, refresh_token=refresh, user=user_resp)
 
 
 async def authenticate_user(db: AsyncSession, req: LoginRequest) -> TokenResponse:
     """Validate credentials with timing-safe verification and issue stateful session tokens."""
     normalized_email = req.email.strip().lower()
-    result = await db.execute(select(User).where(User.email == normalized_email))
-    user = result.scalar_one_or_none()
-    if not user:
-        verify_password(req.password, DUMMY_PASSWORD_HASH)
+    row = (
+        await db.execute(
+            select(User, UserProfile.avatar_url, CyberSafetyScore.overall_score)
+            .outerjoin(UserProfile, UserProfile.user_id == User.id)
+            .outerjoin(CyberSafetyScore, CyberSafetyScore.user_id == User.id)
+            .where(User.email == normalized_email)
+            .limit(1)
+        )
+    ).first()
+    if not row:
+        await asyncio.to_thread(verify_password, req.password, DUMMY_PASSWORD_HASH)
         raise ValueError("Invalid email or password")
-    if not verify_password(req.password, user.hashed_password):
+
+    user, avatar_url, overall_score = row
+    is_valid = await asyncio.to_thread(verify_password, req.password, user.hashed_password)
+    if not is_valid:
         raise ValueError("Invalid email or password")
     if not user.is_active:
         raise ValueError("Account is disabled")
 
     if password_needs_rehash(user.hashed_password):
-        user.hashed_password = hash_password(req.password)
+        user.hashed_password = await asyncio.to_thread(hash_password, req.password)
 
     access, refresh = await _issue_session_tokens(db, user)
-    user_resp = await build_user_response(db, user)
+    user_resp = _serialize_user_response(user, avatar_url, overall_score)
     return TokenResponse(access_token=access, refresh_token=refresh, user=user_resp)
 
 
@@ -196,25 +222,32 @@ async def authenticate_supabase_user(db: AsyncSession, req: SupabaseExchangeRequ
     ).strip()[:255]
     safe_avatar_url = _sanitize_avatar_url(metadata.get("avatar_url") or metadata.get("picture"))
 
-    existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
-    if existing:
+    existing_row = (
+        await db.execute(
+            select(User, UserProfile, CyberSafetyScore.overall_score)
+            .outerjoin(UserProfile, UserProfile.user_id == User.id)
+            .outerjoin(CyberSafetyScore, CyberSafetyScore.user_id == User.id)
+            .where(User.email == email)
+            .limit(1)
+        )
+    ).first()
+    if existing_row:
+        existing, prof, overall_score = existing_row
         if existing.role_name == "admin":
             raise ValueError("Privileged accounts must sign in with password credentials")
         if not existing.is_active:
             raise ValueError("Account is disabled")
-        if safe_avatar_url:
-            prof = (
-                await db.execute(select(UserProfile).where(UserProfile.user_id == existing.id))
-            ).scalar_one_or_none()
-            if prof and not prof.avatar_url:
-                prof.avatar_url = safe_avatar_url
-                await db.commit()
+        if safe_avatar_url and prof and not prof.avatar_url:
+            prof.avatar_url = safe_avatar_url
+        avatar_out = prof.avatar_url if prof else safe_avatar_url
         user = existing
+        score_out = overall_score
     else:
         await _ensure_role_exists(db, req.user_type)
+        random_pw_hash = await asyncio.to_thread(hash_password, secrets.token_urlsafe(32))
         user = User(
             email=email,
-            hashed_password=hash_password(secrets.token_urlsafe(32)),
+            hashed_password=random_pw_hash,
             full_name=full_name,
             role_name=req.user_type,
             preferred_language=req.language,
@@ -234,9 +267,11 @@ async def authenticate_supabase_user(db: AsyncSession, req: SupabaseExchangeRequ
         )
         await db.commit()
         await db.refresh(user)
+        avatar_out = safe_avatar_url
+        score_out = 0.0
 
     access, refresh = await _issue_session_tokens(db, user)
-    user_resp = await build_user_response(db, user)
+    user_resp = _serialize_user_response(user, avatar_out, score_out)
     return TokenResponse(access_token=access, refresh_token=refresh, user=user_resp)
 
 
@@ -256,9 +291,19 @@ async def refresh_tokens(db: AsyncSession, refresh_token: str) -> TokenResponse:
     if not user_id or not sid or not jti:
         raise ValueError("Invalid refresh session")
 
-    result = await db.execute(select(User).where(User.id == user_id))
-    user = result.scalar_one_or_none()
-    if not user or not user.is_active:
+    user_row = (
+        await db.execute(
+            select(User, UserProfile.avatar_url, CyberSafetyScore.overall_score)
+            .outerjoin(UserProfile, UserProfile.user_id == User.id)
+            .outerjoin(CyberSafetyScore, CyberSafetyScore.user_id == User.id)
+            .where(User.id == user_id)
+            .limit(1)
+        )
+    ).first()
+    if not user_row:
+        raise ValueError("User not found or inactive")
+    user, avatar_url, overall_score = user_row
+    if not user.is_active:
         raise ValueError("User not found or inactive")
 
     sess = (
@@ -295,7 +340,7 @@ async def refresh_tokens(db: AsyncSession, refresh_token: str) -> TokenResponse:
     await db.commit()
 
     access = create_access_token(user.id, user.role_name, session_id=sess.id)
-    user_resp = await build_user_response(db, user)
+    user_resp = _serialize_user_response(user, avatar_url, overall_score)
     return TokenResponse(access_token=access, refresh_token=new_refresh, user=user_resp)
 
 

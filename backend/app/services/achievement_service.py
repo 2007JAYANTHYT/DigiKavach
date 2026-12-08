@@ -86,12 +86,14 @@ async def _evaluate_criteria(db: AsyncSession, user_id: str, criteria: dict) -> 
     if ctype == "quiz_score":
         min_score = criteria.get("min_score", 80)
         result = await db.execute(
-            select(QuizAttempt).where(
+            select(QuizAttempt.id)
+            .where(
                 QuizAttempt.user_id == user_id,
                 QuizAttempt.score >= min_score,
             )
+            .limit(1)
         )
-        return result.scalar_one_or_none() is not None
+        return result.scalars().first() is not None
 
     if ctype == "total_points":
         threshold = criteria.get("count", 100)

@@ -14,22 +14,23 @@ export function Navbar() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const isLoginPage = pathname === '/login';
+  const homeDestination = isAuthenticated ? getDashboardRoute() : '/';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur transition-colors duration-200 dark:border-[#1f3358] dark:bg-[#0b1528]/95">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-colors duration-200 dark:border-[#1e2e52] dark:bg-[#081024]/92">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to="/" className="flex items-center" aria-label={t('app.name')}>
+        <Link to={homeDestination} className="flex items-center" aria-label={t('app.name')}>
           <DigiKavachLogo size="md" />
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex" aria-label="Primary navigation">
-          <Link to="/" className="text-sm font-medium text-slate-700 hover:text-[#1e3a5f] dark:text-slate-200 dark:hover:text-[#74c0fc] transition-colors">
-            {t('nav.home')}
+          <Link to={homeDestination} className="text-sm font-medium text-slate-700 hover:text-[#4338ca] dark:text-slate-200 dark:hover:text-[#38bdf8] transition-colors">
+            {isAuthenticated ? t('nav.dashboard') : t('nav.home')}
           </Link>
-          <Link to="/features" className="text-sm font-medium text-slate-700 hover:text-[#1e3a5f] dark:text-slate-200 dark:hover:text-[#74c0fc] transition-colors">
+          <Link to="/features" className="text-sm font-medium text-slate-700 hover:text-[#4338ca] dark:text-slate-200 dark:hover:text-[#38bdf8] transition-colors">
             {t('nav.features')}
           </Link>
-          <Link to="/about" className="text-sm font-medium text-slate-700 hover:text-[#1e3a5f] dark:text-slate-200 dark:hover:text-[#74c0fc] transition-colors">
+          <Link to="/about" className="text-sm font-medium text-slate-700 hover:text-[#4338ca] dark:text-slate-200 dark:hover:text-[#38bdf8] transition-colors">
             {t('nav.about')}
           </Link>
           <Link
@@ -86,10 +87,10 @@ export function Navbar() {
       </div>
 
       {open && (
-        <div className="animate-fade-up border-t border-slate-200 bg-white px-4 py-4 space-y-3 md:hidden dark:border-[#1f3358] dark:bg-[#0b1528]">
+        <div className="animate-fade-up border-t border-slate-200 bg-white px-4 py-4 space-y-3 md:hidden dark:border-[#1e2e52] dark:bg-[#081024]">
           <div className="flex flex-col gap-2">
-            <Link to="/" onClick={() => setOpen(false)} className="py-2 font-medium text-slate-800 dark:text-slate-100">
-              {t('nav.home')}
+            <Link to={homeDestination} onClick={() => setOpen(false)} className="py-2 font-medium text-slate-800 dark:text-slate-100">
+              {isAuthenticated ? t('nav.dashboard') : t('nav.home')}
             </Link>
             <Link to="/features" onClick={() => setOpen(false)} className="py-2 font-medium text-slate-800 dark:text-slate-100">
               {t('nav.features')}

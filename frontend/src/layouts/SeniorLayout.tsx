@@ -12,8 +12,8 @@ export function SeniorLayout({ children }: { children: ReactNode }) {
   const { t } = useLanguage();
 
   return (
-    <div className="senior-mode min-h-screen bg-[#f8fafc] text-[#0f1f3d] transition-colors duration-200 dark:bg-[#070f1f] dark:text-slate-100">
-      <header className="border-b-4 border-[#0f1f3d] bg-white px-4 py-4 sm:px-8 dark:border-[#3b5bdb] dark:bg-[#0b1528]">
+    <div className="senior-mode min-h-screen bg-[#f4f7fc] text-[#0b132b] transition-colors duration-200 dark:bg-[#050a18] dark:text-slate-100">
+      <header className="border-b-4 border-[#1b2a63] bg-white px-4 py-4 sm:px-8 dark:border-sky-500/70 dark:bg-[#081024]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
           <Link to="/senior" className="flex items-center" aria-label={t('app.name')}>
             <DigiKavachLogo size="lg" />

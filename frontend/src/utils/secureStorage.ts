@@ -41,6 +41,25 @@ export async function getPersistentItem(key: string): Promise<string | null> {
   return null;
 }
 
+export async function getNativeFirstItem(key: string): Promise<string | null> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const { value } = await Preferences.get({ key });
+      if (value !== null) {
+        try {
+          localStorage.setItem(key, value);
+        } catch {
+          // Ignore mirror failure
+        }
+        return value;
+      }
+    } catch {
+      // Fall back safely to localStorage below
+    }
+  }
+  return getPersistentItem(key);
+}
+
 export async function removePersistentItem(key: string): Promise<void> {
   try {
     localStorage.removeItem(key);
@@ -84,10 +103,14 @@ export async function restoreAuthSessionFromNative(): Promise<{
               k.startsWith('sb-')
           )
           .map(async (k) => {
-            if (localStorage.getItem(k) === null) {
-              const { value } = await Preferences.get({ key: k });
-              if (value !== null) {
-                localStorage.setItem(k, value);
+            const { value } = await Preferences.get({ key: k });
+            if (value !== null) {
+              // Native SharedPreferences is authoritative over Chromium WebView localStorage
+              localStorage.setItem(k, value);
+            } else {
+              const fallback = localStorage.getItem(k);
+              if (fallback !== null) {
+                await Preferences.set({ key: k, value: fallback }).catch(() => {});
               }
             }
           })
@@ -98,9 +121,9 @@ export async function restoreAuthSessionFromNative(): Promise<{
   }
 
   const [user, accessToken, refreshToken] = await Promise.all([
-    getPersistentItem('user'),
-    getPersistentItem('access_token'),
-    getPersistentItem('refresh_token'),
+    getNativeFirstItem('user'),
+    getNativeFirstItem('access_token'),
+    getNativeFirstItem('refresh_token'),
   ]);
   return { user, accessToken, refreshToken };
 }

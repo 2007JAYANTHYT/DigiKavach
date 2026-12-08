@@ -36,7 +36,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 transition-colors duration-200 dark:bg-[#070f1f]">
+    <div className="flex min-h-screen flex-col bg-[#f4f7fc] transition-colors duration-200 dark:bg-[#050a18]">
       <Navbar />
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col lg:flex-row">
         <Sidebar items={items} title={t('sidebar.learningHub')} />

@@ -10,8 +10,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
-from app.database.quiz_bank_data import QUIZ_BANK
-from app.database.scenario_bank_data import SIMULATION_BANK, build_localized_module_content
 from app.database.session import async_session_factory, init_db
 from app.models.achievement import Achievement
 from app.models.admin import ApplicationSetting
@@ -91,6 +89,9 @@ def _build_module_payload(name: str, description: str) -> str:
 
 async def _is_baseline_seeded(db: AsyncSession) -> bool:
     """Fast-path check to skip 100+ seed lookups on warm/serverless cold starts."""
+    from app.database.quiz_bank_data import QUIZ_BANK
+    from app.database.scenario_bank_data import SIMULATION_BANK
+
     cat_count = (await db.execute(select(func.count(ScamCategory.id)))).scalar_one()
     mod_count = (await db.execute(select(func.count(LearningModule.id)))).scalar_one()
     quiz_count = (await db.execute(select(func.count(QuizQuestion.id)))).scalar_one()
@@ -129,6 +130,9 @@ async def _is_baseline_seeded(db: AsyncSession) -> bool:
 
 async def seed_database(db: AsyncSession) -> None:
     """Seed roles, admin user, 20 categories, 4-language modules, 20 scenarios, 100 quizzes."""
+    from app.database.quiz_bank_data import QUIZ_BANK
+    from app.database.scenario_bank_data import SIMULATION_BANK, build_localized_module_content
+
     if await _is_baseline_seeded(db):
         return
 

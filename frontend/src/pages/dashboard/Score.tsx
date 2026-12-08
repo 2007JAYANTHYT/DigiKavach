@@ -23,7 +23,7 @@ export function Score() {
     <DashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('score.title')}</h1>
+          <h1 className="text-2xl font-bold text-[#0b132b] dark:text-slate-100">{t('score.title')}</h1>
           <p className="text-sm text-slate-600 dark:text-slate-300">{t('score.subtitle')}</p>
         </div>
 
@@ -39,7 +39,7 @@ export function Score() {
           <div className="grid gap-6 md:grid-cols-2">
             <Card variant="navy">
               <CardBody className="space-y-3">
-                <div className="flex items-center gap-2 text-[#bac8ff]">
+                <div className="flex items-center gap-2 text-sky-300">
                   <TrendingUp className="h-5 w-5" />
                   <span className="text-xs font-bold uppercase tracking-wider">{t('score.overallScore')}</span>
                 </div>
@@ -54,7 +54,7 @@ export function Score() {
 
             <Card>
               <CardBody className="space-y-4">
-                <h2 className="font-bold text-[#0f1f3d] dark:text-slate-100">{t('score.breakdownTitle')}</h2>
+                <h2 className="font-bold text-[#0b132b] dark:text-slate-100">{t('score.breakdownTitle')}</h2>
                 <Progress value={data?.score.quiz_score || 0} label={t('score.quizWeight')} />
                 <Progress value={data?.score.simulation_score || 0} label={t('score.simWeight')} />
                 <Progress
