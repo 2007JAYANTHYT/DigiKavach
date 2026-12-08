@@ -10,10 +10,11 @@ import { Card, CardBody } from '../../components/ui/Card';
 import { Alert } from '../../components/ui/Alert';
 import { Progress, Spinner } from '../../components/ui/Progress';
 import { Button } from '../../components/ui/Button';
+import { LoadErrorAlert } from '../../components/ui/LoadErrorAlert';
 
 export function Score() {
   const { language, t } = useLanguage();
-  const { data, isLoading } = useQuery<DashboardData>({
+  const { data, isLoading, isError, refetch } = useQuery<DashboardData>({
     queryKey: ['user-dashboard', language],
     queryFn: async () => (await api.get(`${ENDPOINTS.USERS.DASHBOARD}?lang=${language}`)).data,
   });
@@ -22,8 +23,8 @@ export function Score() {
     <DashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('score.title')}</h1>
-          <p className="text-sm text-slate-600">{t('score.subtitle')}</p>
+          <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('score.title')}</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{t('score.subtitle')}</p>
         </div>
 
         <Alert variant="warning" title={t('score.disclaimerTitle')}>
@@ -32,15 +33,17 @@ export function Score() {
 
         {isLoading ? (
           <Spinner />
+        ) : isError ? (
+          <LoadErrorAlert onRetry={() => void refetch()} />
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            <Card className="bg-[#0f1f3d] text-white border-[#0f1f3d]">
+            <Card variant="navy">
               <CardBody className="space-y-3">
                 <div className="flex items-center gap-2 text-[#bac8ff]">
                   <TrendingUp className="h-5 w-5" />
                   <span className="text-xs font-bold uppercase tracking-wider">{t('score.overallScore')}</span>
                 </div>
-                <p className="text-5xl font-black">{Math.round(data?.score.overall_score || 0)} / 100</p>
+                <p className="text-5xl font-black text-white">{Math.round(data?.score.overall_score || 0)} / 100</p>
                 <p className="text-sm text-slate-300">
                   {t('score.levelTotal')
                     .replace('{level}', String(data?.score.level || 1))
@@ -51,7 +54,7 @@ export function Score() {
 
             <Card>
               <CardBody className="space-y-4">
-                <h2 className="font-bold text-[#0f1f3d]">{t('score.breakdownTitle')}</h2>
+                <h2 className="font-bold text-[#0f1f3d] dark:text-slate-100">{t('score.breakdownTitle')}</h2>
                 <Progress value={data?.score.quiz_score || 0} label={t('score.quizWeight')} />
                 <Progress value={data?.score.simulation_score || 0} label={t('score.simWeight')} />
                 <Progress

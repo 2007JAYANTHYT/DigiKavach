@@ -31,59 +31,18 @@ body {
   transition: background-color 200ms ease, color 200ms ease;
 }
 
-/* Night mode semantic surface harmony across all modules */
-html.dark body {
-  background-color: #070f1f;
-  color: #e2e8f0;
-}
+/* Night mode base defaults inside @layer base so Tailwind @layer utilities always win cleanly */
+@layer base {
+  html.dark body {
+    background-color: #070f1f;
+    color: #e2e8f0;
+  }
 
-html.dark .bg-slate-50 {
-  background-color: #070f1f;
-}
-
-html.dark .bg-white {
-  background-color: #0e1a30;
-}
-
-html.dark .bg-slate-100 {
-  background-color: #152544;
-}
-
-html.dark .bg-\[\#f0f4ff\] {
-  background-color: #16284a;
-}
-
-html.dark .border-slate-100,
-html.dark .border-slate-200,
-html.dark .border-slate-300 {
-  border-color: #1f3358;
-}
-
-html.dark .text-\[\#0f1f3d\] {
-  color: #f1f5f9;
-}
-
-html.dark .text-\[\#1e3a5f\] {
-  color: #93c5fd;
-}
-
-html.dark .text-slate-900,
-html.dark .text-slate-800 {
-  color: #f1f5f9;
-}
-
-html.dark .text-slate-700,
-html.dark .text-slate-600 {
-  color: #cbd5e1;
-}
-
-html.dark .text-slate-500 {
-  color: #94a3b8;
-}
-
-html.dark .hover\:bg-slate-50:hover,
-html.dark .hover\:bg-slate-100:hover {
-  background-color: #16284a;
+  html.dark select,
+  html.dark option {
+    background-color: #0e1a30;
+    color: #f1f5f9;
+  }
 }
 
 /* Subtle security-tech motion keyframes */

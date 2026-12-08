@@ -5,14 +5,20 @@ import { SUPPORTED_LANGUAGES } from '../utils/constants';
 import type { SupportedLanguage } from '../types/common';
 import api from '../services/api';
 import { ENDPOINTS } from '../services/endpoints';
+import { setPersistentItem } from '../utils/secureStorage';
 
 export function LanguageSwitcher({ large = false }: { large?: boolean }) {
   const { language, setLanguage } = useLanguage();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   const handleChange = async (code: SupportedLanguage) => {
     setLanguage(code);
-    if (isAuthenticated) {
+    if (isAuthenticated && user) {
+      const updatedUser = { ...user, language: code, preferred_language: code };
+      void setPersistentItem('user', JSON.stringify(updatedUser));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('digikavach:user-updated', { detail: updatedUser }));
+      }
       try {
         await api.patch(ENDPOINTS.USERS.LANGUAGE, { language: code });
       } catch {

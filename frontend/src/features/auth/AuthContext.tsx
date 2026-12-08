@@ -45,14 +45,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userRef = useRef<User | null>(null);
   const initialSyncResolvedRef = useRef(canResolveSync);
 
-  const persistSession = useCallback((response: TokenResponse) => {
+  const persistSession = useCallback(async (response: TokenResponse) => {
     userRef.current = response.user;
     setUser(response.user);
     setAccessToken(response.access_token);
     setRefreshToken(response.refresh_token);
-    void saveAuthSession(JSON.stringify(response.user), response.access_token, response.refresh_token);
+    await saveAuthSession(JSON.stringify(response.user), response.access_token, response.refresh_token);
     clearPendingOAuthFlags();
     setOauthError(null);
+    if (typeof window !== 'undefined' && response.user?.language) {
+      const hasSavedLang =
+        localStorage.getItem('language') !== null || (await getPersistentItem('language')) !== null;
+      if (!hasSavedLang) {
+        window.dispatchEvent(new CustomEvent('digikavach:language-sync', { detail: response.user.language }));
+      }
+    }
   }, []);
 
   const clearLocalAuthState = useCallback(() => {
@@ -76,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       }
       const response = await inFlightPromise;
-      persistSession(response);
+      await persistSession(response);
       return response.user;
     },
     [persistSession]
@@ -92,13 +99,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRefreshToken(detail.refresh_token);
       }
     };
+    const onUserUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent<User>).detail;
+      if (detail?.id) {
+        userRef.current = detail;
+        setUser(detail);
+      }
+    };
     const onExpired = () => {
       clearLocalAuthState();
     };
     window.addEventListener('digikavach:session-refreshed', onRefreshed);
+    window.addEventListener('digikavach:user-updated', onUserUpdated);
     window.addEventListener('digikavach:session-expired', onExpired);
     return () => {
       window.removeEventListener('digikavach:session-refreshed', onRefreshed);
+      window.removeEventListener('digikavach:user-updated', onUserUpdated);
       window.removeEventListener('digikavach:session-expired', onExpired);
     };
   }, [clearLocalAuthState]);
@@ -110,79 +126,96 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (initialSyncResolvedRef.current) {
         return;
       }
-      const restored = await restoreAuthSessionFromNative();
-      const storedUser = restored.user;
-      const storedToken = restored.accessToken;
-      const storedRefresh = restored.refreshToken;
+      try {
+        const restored = await restoreAuthSessionFromNative();
+        const storedUser = restored.user;
+        const storedToken = restored.accessToken;
+        const storedRefresh = restored.refreshToken;
 
-      if (storedUser && (storedToken || storedRefresh)) {
-        try {
-          const parsed = JSON.parse(storedUser) as User;
-          userRef.current = parsed;
-          if (active) {
-            setUser(parsed);
-            setAccessToken(storedToken || storedRefresh);
-            setRefreshToken(storedRefresh);
-            setIsLoading(false);
-          }
+        if (storedUser && (storedToken || storedRefresh)) {
+          try {
+            const parsed = JSON.parse(storedUser) as User;
+            userRef.current = parsed;
+            if (active) {
+              setUser(parsed);
+              setAccessToken(storedToken);
+              setRefreshToken(storedRefresh);
+            }
 
-          if (storedRefresh && (!storedToken || isJwtExpiredOrExpiringSoon(storedToken, 120))) {
-            try {
-              const refreshed = await performSingleFlightRefresh();
-              if (active) {
-                userRef.current = refreshed.user;
-                setUser(refreshed.user);
-                setAccessToken(refreshed.access_token);
-                setRefreshToken(refreshed.refresh_token);
+            const needsRefresh = Boolean(
+              storedRefresh && (!storedToken || isJwtExpiredOrExpiringSoon(storedToken, 60))
+            );
+            const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+
+            if (needsRefresh && isOnline) {
+              // Wait up to 5s on cold launch so dashboard queries start with a fresh access token,
+              // but never clear the session on network/timeout errors and never hang loading forever.
+              try {
+                const refreshed = await Promise.race([
+                  performSingleFlightRefresh(),
+                  new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+                ]);
+                if (active && refreshed) {
+                  userRef.current = refreshed.user;
+                  setUser(refreshed.user);
+                  setAccessToken(refreshed.access_token);
+                  setRefreshToken(refreshed.refresh_token);
+                }
+              } catch {
+                // Transient errors preserve cached session; 401/403 triggers digikavach:session-expired
               }
-            } catch {
-              // Transient offline / cold-start errors intentionally preserve cached session;
-              // 401/403 from /auth/refresh clears state via digikavach:session-expired event.
+            }
+            return;
+          } catch {
+            await clearAuthSession();
+          }
+        } else if (storedRefresh) {
+          try {
+            const refreshed = await performSingleFlightRefresh();
+            if (active) {
+              await persistSession(refreshed);
+            }
+            return;
+          } catch {
+            // Handled inside performSingleFlightRefresh if rejected
+          }
+        }
+
+        // Check if returning from Google OAuth (hash may already be stripped by supabase-js)
+        const pendingExchange = (await getPersistentItem('oauth_pending_exchange')) === '1';
+        if (supabase && (initialUrlHadOAuth || pendingExchange)) {
+          const maxAttempts = initialUrlHadOAuth ? 6 : 1;
+          let exchanged = false;
+          try {
+            for (let attempt = 0; attempt < maxAttempts; attempt++) {
+              const { data } = await supabase.auth.getSession();
+              if (data.session?.access_token) {
+                const role = (await getPersistentItem('oauth_pending_user_type')) || 'student';
+                const lang = (await getPersistentItem('oauth_pending_language')) || 'en';
+                await completeSupabaseLogin(data.session.access_token, role, lang);
+                exchanged = true;
+                break;
+              }
+              if (attempt + 1 < maxAttempts) {
+                await new Promise((r) => setTimeout(r, 200));
+              }
+            }
+            if (!exchanged && !initialUrlHadOAuth && pendingExchange) {
+              clearPendingOAuthFlags();
+            }
+          } catch (err: unknown) {
+            if (active) {
+              const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+              setOauthError(detail || (err instanceof Error ? err.message : 'Google Sign-In exchange failed.'));
             }
           }
-          return;
-        } catch {
-          await clearAuthSession();
         }
-      } else if (storedRefresh) {
-        try {
-          const refreshed = await performSingleFlightRefresh();
-          if (active) {
-            persistSession(refreshed);
-            setIsLoading(false);
-          }
-          return;
-        } catch {
-          // Handled inside performSingleFlightRefresh if rejected
-        }
+      } finally {
+        if (active) setIsLoading(false);
       }
-
-      // Check if returning from Google OAuth (hash may already be stripped by supabase-js)
-      const pendingExchange = (await getPersistentItem('oauth_pending_exchange')) === '1';
-      if (supabase && (initialUrlHadOAuth || pendingExchange)) {
-        try {
-          for (let attempt = 0; attempt < 6; attempt++) {
-            const { data } = await supabase.auth.getSession();
-            if (data.session?.access_token) {
-              const role = (await getPersistentItem('oauth_pending_user_type')) || 'student';
-              const lang = (await getPersistentItem('oauth_pending_language')) || 'en';
-              await completeSupabaseLogin(data.session.access_token, role, lang);
-              break;
-            }
-            await new Promise((r) => setTimeout(r, 200));
-          }
-        } catch (err: unknown) {
-          if (active) {
-            const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-            setOauthError(detail || (err instanceof Error ? err.message : 'Google Sign-In exchange failed.'));
-          }
-        }
-      }
-
-      if (active) setIsLoading(false);
     }
 
-    bootstrapAuth();
+    void bootstrapAuth();
     return () => {
       active = false;
     };
@@ -213,7 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (credentials: LoginRequest) => {
       const response = await loginUser(credentials);
-      persistSession(response);
+      await persistSession(response);
     },
     [persistSession]
   );
@@ -221,7 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (data: RegisterRequest) => {
       const response = await registerUser(data);
-      persistSession(response);
+      await persistSession(response);
     },
     [persistSession]
   );

@@ -7,9 +7,9 @@ export function Privacy() {
   return (
     <PublicLayout>
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
-        <h1 className="text-3xl font-bold text-[#0f1f3d]">{t('privacyPage.title')}</h1>
+        <h1 className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('privacyPage.title')}</h1>
         <Card>
-          <CardBody className="space-y-4 text-sm text-slate-700 leading-relaxed">
+          <CardBody className="space-y-4 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
             <p>
               <strong>{t('privacyPage.p1Title')}</strong> {t('privacyPage.p1Body')}
             </p>

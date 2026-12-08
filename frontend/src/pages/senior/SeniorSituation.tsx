@@ -4,8 +4,8 @@ import { ArrowLeft, PhoneCall, Volume2, VolumeX } from 'lucide-react';
 import { SeniorLayout } from '../../layouts/SeniorLayout';
 import { useLanguage } from '../../hooks/useLanguage';
 import { SENIOR_SITUATIONS } from './seniorData';
-import { SUPPORTED_LANGUAGES } from '../../utils/constants';
 import { Alert } from '../../components/ui/Alert';
+import { speakText, stopSpeech } from '../../utils/tts';
 
 export function SeniorSituation() {
   const { id } = useParams<{ id: string }>();
@@ -21,48 +21,28 @@ export function SeniorSituation() {
 
   useEffect(() => {
     return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      setSpeaking(false);
+      void stopSpeech();
     };
-  }, []);
+  }, [language, id]);
 
   const handleSpeak = () => {
-    if (!('speechSynthesis' in window)) {
-      setVoiceNotice(true);
-      return;
-    }
-
     if (speaking) {
-      window.speechSynthesis.cancel();
+      void stopSpeech();
       setSpeaking(false);
       return;
     }
 
-    const speechLang = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.speechLang || 'en-IN';
-    const voices = window.speechSynthesis.getVoices();
-    const hasLangVoice =
-      language === 'en' || voices.length === 0 || voices.some((v) => v.lang.toLowerCase().startsWith(language));
-
-    if (!hasLangVoice) {
-      setVoiceNotice(true);
-    } else {
-      setVoiceNotice(false);
-    }
-
+    setVoiceNotice(false);
     const script = `${title}. ${summary}. ${steps.join('. ')}. ${warning}`;
-    const utterance = new SpeechSynthesisUtterance(script);
-    utterance.lang = speechLang;
-    utterance.rate = 0.88;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => {
-      setSpeaking(false);
-      setVoiceNotice(true);
-    };
-
-    window.speechSynthesis.cancel();
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    void speakText(script, language, {
+      onStart: () => setSpeaking(true),
+      onEnd: () => setSpeaking(false),
+      onUnsupported: () => {
+        setSpeaking(false);
+        setVoiceNotice(true);
+      },
+    });
   };
 
   return (
@@ -70,15 +50,15 @@ export function SeniorSituation() {
       <div className="space-y-6">
         <Link
           to="/senior"
-          className="inline-flex items-center gap-2 rounded-2xl border-2 border-[#0f1f3d] bg-white px-5 py-3 text-lg font-bold text-[#0f1f3d] hover:bg-slate-100"
+          className="inline-flex items-center gap-2 rounded-2xl border-2 border-[#0f1f3d] bg-white px-5 py-3 text-lg font-bold text-[#0f1f3d] hover:bg-slate-100 dark:border-[#748ffc] dark:bg-[#111f38] dark:text-slate-100 dark:hover:bg-[#182b4d]"
         >
           <ArrowLeft className="h-6 w-6" />
           <span>{t('senior.backHome')}</span>
         </Link>
 
-        <div className="rounded-3xl border-3 border-[#0f1f3d] bg-white p-6 sm:p-8 space-y-6">
-          <h1 className="text-3xl font-extrabold text-[#0f1f3d]">{title}</h1>
-          <p className="text-xl font-medium text-slate-800">{summary}</p>
+        <div className="rounded-3xl border-3 border-[#0f1f3d] bg-white p-6 sm:p-8 space-y-6 dark:border-[#3b5bdb] dark:bg-[#0e1a30]">
+          <h1 className="text-3xl font-extrabold text-[#0f1f3d] dark:text-slate-100">{title}</h1>
+          <p className="text-xl font-medium text-slate-800 dark:text-slate-200">{summary}</p>
 
           <button
             type="button"
@@ -95,9 +75,9 @@ export function SeniorSituation() {
             {steps.map((step, idx) => (
               <li
                 key={idx}
-                className="flex items-start gap-4 rounded-2xl border-2 border-slate-300 bg-slate-50 p-5 text-xl font-semibold text-slate-900"
+                className="flex items-start gap-4 rounded-2xl border-2 border-slate-300 bg-slate-50 p-5 text-xl font-semibold text-slate-900 dark:border-[#243b64] dark:bg-[#111f38] dark:text-slate-100"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0f1f3d] text-lg font-extrabold text-white">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0f1f3d] text-lg font-extrabold text-white dark:bg-[#3b5bdb]">
                   {idx + 1}
                 </span>
                 <span className="pt-1">{step}</span>
@@ -105,7 +85,7 @@ export function SeniorSituation() {
             ))}
           </ol>
 
-          <div className="rounded-2xl border-2 border-red-400 bg-red-50 p-5 text-xl font-bold text-red-950">
+          <div className="rounded-2xl border-2 border-red-400 bg-red-50 p-5 text-xl font-bold text-red-950 dark:border-red-700/80 dark:bg-red-950/60 dark:text-red-100">
             {warning}
           </div>
 

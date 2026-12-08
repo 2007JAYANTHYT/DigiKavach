@@ -10,6 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Alert';
 import { Spinner } from '../../components/ui/Progress';
+import { LoadErrorAlert } from '../../components/ui/LoadErrorAlert';
 
 interface ProfileData {
   phone: string | null;
@@ -26,7 +27,7 @@ export function Profile() {
   const [ageGroup, setAgeGroup] = useState('');
   const [saved, setSaved] = useState(false);
 
-  const { data, isLoading } = useQuery<ProfileData>({
+  const { data, isLoading, isError, refetch } = useQuery<ProfileData>({
     queryKey: ['user-profile'],
     queryFn: async () => (await api.get(ENDPOINTS.USERS.PROFILE)).data,
   });
@@ -65,13 +66,13 @@ export function Profile() {
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-2xl space-y-6">
-        <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('profile.title')}</h1>
+        <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('profile.title')}</h1>
 
         {saved && <Alert variant="success">{t('profile.savedMsg')}</Alert>}
 
         <Card>
           <CardBody className="space-y-4">
-            <div className="grid gap-2 border-b border-slate-100 pb-4 text-sm">
+            <div className="grid gap-2 border-b border-slate-100 dark:border-[#1c2f52] pb-4 text-sm text-slate-700 dark:text-slate-300">
               <p><strong>{t('profile.nameLabel')}</strong> {user?.name}</p>
               <p><strong>{t('profile.emailLabel')}</strong> {user?.email}</p>
               <p><strong>{t('profile.roleLabel')}</strong> {roleLabel}</p>
@@ -79,6 +80,8 @@ export function Profile() {
 
             {isLoading ? (
               <Spinner />
+            ) : isError ? (
+              <LoadErrorAlert onRetry={() => void refetch()} />
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <Input label={t('profile.cityLabel')} value={city} onChange={(e) => setCity(e.target.value)} />

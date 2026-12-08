@@ -11,6 +11,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Progress';
 import { Alert } from '../../components/ui/Alert';
+import { LoadErrorAlert } from '../../components/ui/LoadErrorAlert';
 
 function parseModuleContent(raw: string): ModuleContentSections | null {
   try {
@@ -31,12 +32,12 @@ export function Academy() {
   const [activeModule, setActiveModule] = useState<Module | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState('');
 
-  const { data: categories = [], isLoading: catsLoading } = useQuery<Category[]>({
+  const { data: categories = [], isLoading: catsLoading, isError: catsError, refetch: refetchCats } = useQuery<Category[]>({
     queryKey: ['learning-categories', language],
     queryFn: async () => (await api.get(`${ENDPOINTS.LEARNING.CATEGORIES}?lang=${language}`)).data,
   });
 
-  const { data: modules = [], isLoading: modsLoading } = useQuery<Module[]>({
+  const { data: modules = [], isLoading: modsLoading, isError: modsError, refetch: refetchMods } = useQuery<Module[]>({
     queryKey: ['learning-modules', selectedCategoryId, language],
     queryFn: async () => {
       const params = new URLSearchParams({ lang: language });
@@ -75,8 +76,8 @@ export function Academy() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('academy.title')}</h1>
-            <p className="text-sm text-slate-600">
+            <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('academy.title')}</h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {t('academy.subtitlePrefix')} {categories.length || 20} {t('academy.subtitleSuffix')}
             </p>
           </div>
@@ -92,16 +93,16 @@ export function Academy() {
         {displayedModule ? (
           <Card>
             <CardBody className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1c2f52] pb-4">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <Badge variant="info">{diffLabel(displayedModule.difficulty)}</Badge>
-                    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                       <Clock className="h-3.5 w-3.5" /> {displayedModule.duration_minutes} {t('academy.min')}
                     </span>
                     {completedSet.has(displayedModule.id) && <Badge variant="success">{t('academy.completed')}</Badge>}
                   </div>
-                  <h2 className="text-2xl font-bold text-[#0f1f3d]">{displayedModule.title}</h2>
+                  <h2 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{displayedModule.title}</h2>
                 </div>
                 <Button
                   variant={completedSet.has(displayedModule.id) ? 'outline' : 'primary'}
@@ -116,47 +117,51 @@ export function Academy() {
               {displayedSections ? (
                 <div className="grid gap-5">
                   <div className="space-y-1.5">
-                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec1')}</h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">{displayedSections.what_is_this_scam}</p>
+                    <h3 className="font-bold text-[#0f1f3d] dark:text-slate-100">{t('academy.sec1')}</h3>
+                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{displayedSections.what_is_this_scam}</p>
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec2')}</h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">{displayedSections.how_does_it_work}</p>
+                    <h3 className="font-bold text-[#0f1f3d] dark:text-slate-100">{t('academy.sec2')}</h3>
+                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{displayedSections.how_does_it_work}</p>
                   </div>
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1">
-                    <h3 className="font-bold text-amber-950 text-sm">{t('academy.sec3')}</h3>
-                    <p className="text-sm text-amber-900">{displayedSections.realistic_example}</p>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1 dark:border-amber-700/70 dark:bg-amber-950/45">
+                    <h3 className="font-bold text-amber-950 dark:text-amber-100 text-sm">{t('academy.sec3')}</h3>
+                    <p className="text-sm text-amber-900 dark:text-amber-200">{displayedSections.realistic_example}</p>
                   </div>
                   <div className="space-y-2">
-                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec4')}</h3>
-                    <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
+                    <h3 className="font-bold text-[#0f1f3d] dark:text-slate-100">{t('academy.sec4')}</h3>
+                    <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700 dark:text-slate-300">
                       {displayedSections.warning_signs.map((w, i) => <li key={i}>{w}</li>)}
                     </ul>
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec5')}</h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">{displayedSections.manipulation_tactics}</p>
+                    <h3 className="font-bold text-[#0f1f3d] dark:text-slate-100">{t('academy.sec5')}</h3>
+                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{displayedSections.manipulation_tactics}</p>
                   </div>
                   <div className="space-y-2">
-                    <h3 className="font-bold text-[#0f1f3d]">{t('academy.sec6')}</h3>
-                    <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
+                    <h3 className="font-bold text-[#0f1f3d] dark:text-slate-100">{t('academy.sec6')}</h3>
+                    <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700 dark:text-slate-300">
                       {displayedSections.protection_steps.map((p, i) => <li key={i}>{p}</li>)}
                     </ul>
                   </div>
-                  <div className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-2">
-                    <h3 className="font-bold text-red-950 text-sm">{t('academy.sec7')}</h3>
-                    <ul className="list-disc pl-5 space-y-1 text-sm text-red-900">
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-2 dark:border-red-800/70 dark:bg-red-950/45">
+                    <h3 className="font-bold text-red-950 dark:text-red-100 text-sm">{t('academy.sec7')}</h3>
+                    <ul className="list-disc pl-5 space-y-1 text-sm text-red-900 dark:text-red-200">
                       {displayedSections.victim_steps.map((v, i) => <li key={i}>{v}</li>)}
                     </ul>
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-slate-700 whitespace-pre-line">{displayedModule.content}</p>
+                <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line">{displayedModule.content}</p>
               )}
             </CardBody>
           </Card>
         ) : (
           <>
+            {(catsError || modsError) && (
+              <LoadErrorAlert onRetry={() => { void refetchCats(); void refetchMods(); }} />
+            )}
+
             {catsLoading ? (
               <Spinner />
             ) : (
@@ -166,8 +171,8 @@ export function Academy() {
                   onClick={() => setSelectedCategoryId('')}
                   className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     selectedCategoryId === ''
-                      ? 'bg-[#0f1f3d] text-white'
-                      : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                      ? 'bg-[#0f1f3d] text-white dark:bg-[#3b5bdb] dark:text-white'
+                      : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 dark:bg-[#0e1a30] dark:border-[#243b64] dark:text-slate-200 dark:hover:bg-[#16284a]'
                   }`}
                 >
                   {t('academy.allCategories')} ({categories.length})
@@ -179,8 +184,8 @@ export function Academy() {
                     onClick={() => setSelectedCategoryId(cat.id)}
                     className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                       selectedCategoryId === cat.id
-                        ? 'bg-[#0f1f3d] text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#0f1f3d] text-white dark:bg-[#3b5bdb] dark:text-white'
+                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 dark:bg-[#0e1a30] dark:border-[#243b64] dark:text-slate-200 dark:hover:bg-[#16284a]'
                     }`}
                   >
                     {cat.name}
@@ -196,17 +201,17 @@ export function Academy() {
                 {modules.map((mod) => {
                   const done = completedSet.has(mod.id);
                   return (
-                    <Card key={mod.id} className="hover:border-[#3b5bdb] transition-colors">
+                    <Card key={mod.id} className="hover:border-[#3b5bdb] dark:hover:border-[#748ffc] transition-colors">
                       <CardBody className="flex h-full flex-col justify-between gap-4">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <Badge variant={done ? 'success' : 'info'}>
                               {done ? t('academy.completed') : diffLabel(mod.difficulty)}
                             </Badge>
-                            <span className="text-xs text-slate-500">{mod.duration_minutes} {t('academy.min')}</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-400">{mod.duration_minutes} {t('academy.min')}</span>
                           </div>
-                          <h2 className="text-lg font-bold text-[#0f1f3d] flex items-start gap-2">
-                            <BookOpen className="h-5 w-5 text-[#3b5bdb] shrink-0 mt-0.5" />
+                          <h2 className="text-lg font-bold text-[#0f1f3d] dark:text-slate-100 flex items-start gap-2">
+                            <BookOpen className="h-5 w-5 text-[#3b5bdb] dark:text-[#74c0fc] shrink-0 mt-0.5" />
                             <span>{mod.title}</span>
                           </h2>
                         </div>

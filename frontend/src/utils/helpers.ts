@@ -50,13 +50,26 @@ export function isValidEmail(email: string): boolean {
 /**
  * Validate password strength
  */
-export function validatePassword(password: string): { valid: boolean; errors: string[] } {
+export function validatePassword(password: string): { valid: boolean; errors: string[]; errorKeys: string[] } {
   const errors: string[] = [];
-  if (password.length < 8) errors.push('Password must be at least 8 characters');
-  if (!/[A-Z]/.test(password)) errors.push('Password must contain an uppercase letter');
-  if (!/[a-z]/.test(password)) errors.push('Password must contain a lowercase letter');
-  if (!/\d/.test(password)) errors.push('Password must contain a number');
-  return { valid: errors.length === 0, errors };
+  const errorKeys: string[] = [];
+  if (password.length < 8) {
+    errors.push('Password must be at least 8 characters');
+    errorKeys.push('authExtra.pwdRuleLength');
+  }
+  if (!/[A-Z]/.test(password)) {
+    errors.push('Password must contain an uppercase letter');
+    errorKeys.push('authExtra.pwdRuleUpper');
+  }
+  if (!/[a-z]/.test(password)) {
+    errors.push('Password must contain a lowercase letter');
+    errorKeys.push('authExtra.pwdRuleLower');
+  }
+  if (!/\d/.test(password)) {
+    errors.push('Password must contain a number');
+    errorKeys.push('authExtra.pwdRuleDigit');
+  }
+  return { valid: errors.length === 0, errors, errorKeys };
 }
 
 /**

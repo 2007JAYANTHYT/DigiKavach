@@ -23,7 +23,7 @@ import type { TokenResponse } from '../types/auth';
 
 export function Login() {
   const { login, oauthError } = useAuth();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -53,6 +53,9 @@ export function Login() {
       const storedUser = localStorage.getItem('user');
       if (storedUser) {
         const parsed = JSON.parse(storedUser) as TokenResponse['user'];
+        if (localStorage.getItem('language') !== null && parsed.language !== language) {
+          void api.patch(ENDPOINTS.USERS.LANGUAGE, { language }).catch(() => {});
+        }
         navigate(DASHBOARD_ROUTES[parsed.role] || '/dashboard', { replace: true });
       } else {
         const me = await api.get(ENDPOINTS.AUTH.ME);
@@ -107,7 +110,7 @@ export function Login() {
               </Button>
             </form>
 
-            <GoogleAuthButton label={t('authExtra.googleSignIn')} onError={setError} />
+            <GoogleAuthButton label={t('authExtra.googleSignIn')} language={language} onError={setError} />
 
             <p className="text-center text-sm text-slate-600">
               {t('auth.noAccount')}{' '}
@@ -137,11 +140,11 @@ export function Login() {
                       try {
                         const parsed = new URL(candidate);
                         if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-                          setError('Backend URL must start with https:// or http://');
+                          setError(t('authExtra.invalidUrlScheme'));
                           return;
                         }
                       } catch {
-                        setError('Please enter a valid Backend API URL.');
+                        setError(t('authExtra.invalidUrlFormat'));
                         return;
                       }
                       localStorage.setItem(API_URL_STORAGE_KEY, candidate.replace(/\/+$/, ''));

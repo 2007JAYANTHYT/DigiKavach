@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Select } from '../../components/ui/Select';
 import { Spinner } from '../../components/ui/Progress';
+import { LoadErrorAlert } from '../../components/ui/LoadErrorAlert';
 import { formatDate } from '../../utils/helpers';
 
 export function Quiz() {
@@ -29,7 +30,7 @@ export function Quiz() {
     queryFn: async () => (await api.get(`${ENDPOINTS.LEARNING.CATEGORIES}?lang=${language}`)).data,
   });
 
-  const { data: questions = [], isLoading } = useQuery<QuizQuestion[]>({
+  const { data: questions = [], isLoading, isError, refetch } = useQuery<QuizQuestion[]>({
     queryKey: ['quizzes', language, categoryId, difficulty, randomSeed],
     queryFn: async () => {
       const params = new URLSearchParams({ lang: language, limit: '10' });
@@ -82,8 +83,8 @@ export function Quiz() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('quiz.title')}</h1>
-            <p className="text-sm text-slate-600">{t('quiz.subtitle')}</p>
+            <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('quiz.title')}</h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300">{t('quiz.subtitle')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => resetAttempt(true)}>
@@ -131,12 +132,12 @@ export function Quiz() {
         </div>
 
         {result && (
-          <Card className="border-2 border-[#3b5bdb] bg-[#f0f4ff]">
+          <Card variant="info">
             <CardBody className="space-y-2">
-              <h2 className="text-xl font-bold text-[#0f1f3d]">
+              <h2 className="text-xl font-bold text-[#0f1f3d] dark:text-slate-100">
                 {t('quiz.resultLabel')} {result.correct_answers} / {result.total_questions} {t('quiz.correctWord')} ({Math.round(result.score)}%)
               </h2>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-slate-700 dark:text-slate-300">
                 {t('quiz.completedIn').replace('{seconds}', String(result.time_taken_seconds))}
               </p>
             </CardBody>
@@ -145,6 +146,8 @@ export function Quiz() {
 
         {isLoading ? (
           <Spinner />
+        ) : isError ? (
+          <LoadErrorAlert onRetry={() => void refetch()} />
         ) : (
           <div className="space-y-4">
             {questions.map((q, idx) => {
@@ -153,13 +156,13 @@ export function Quiz() {
                 <Card key={q.id}>
                   <CardBody className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         {t('quiz.questionLabel')} {idx + 1} {t('quiz.ofLabel')} {questions.length}
                       </span>
                       <Badge variant="info">{t(`difficulty.${q.difficulty}`)}</Badge>
                     </div>
-                    <p className="font-semibold text-[#0f1f3d] flex items-start gap-2">
-                      <HelpCircle className="h-5 w-5 text-[#3b5bdb] shrink-0 mt-0.5" />
+                    <p className="font-semibold text-[#0f1f3d] dark:text-slate-100 flex items-start gap-2">
+                      <HelpCircle className="h-5 w-5 text-[#3b5bdb] dark:text-[#74c0fc] shrink-0 mt-0.5" />
                       <span>{q.question_text}</span>
                     </p>
                     <div className="grid gap-2">
@@ -175,13 +178,13 @@ export function Quiz() {
                             className={`text-left rounded-xl border px-4 py-3 text-sm transition-colors cursor-pointer ${
                               fb
                                 ? isCorrectOpt
-                                  ? 'border-emerald-500 bg-emerald-50 font-semibold text-emerald-950'
+                                  ? 'border-emerald-500 bg-emerald-50 font-semibold text-emerald-950 dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-100'
                                   : isSelected
-                                    ? 'border-red-400 bg-red-50 text-red-950'
-                                    : 'border-slate-200 bg-white text-slate-600'
+                                    ? 'border-red-400 bg-red-50 text-red-950 dark:border-red-700 dark:bg-red-950/60 dark:text-red-100'
+                                    : 'border-slate-200 bg-white text-slate-600 dark:border-[#1f3358] dark:bg-[#091326] dark:text-slate-300'
                                 : isSelected
-                                  ? 'border-[#3b5bdb] bg-[#f0f4ff] font-semibold text-[#0f1f3d]'
-                                  : 'border-slate-200 hover:bg-slate-50 text-slate-800'
+                                  ? 'border-[#3b5bdb] bg-[#f0f4ff] font-semibold text-[#0f1f3d] dark:border-[#748ffc] dark:bg-[#16284a] dark:text-slate-100'
+                                  : 'border-slate-200 hover:bg-slate-50 text-slate-800 dark:border-[#243b64] dark:bg-[#111f38] dark:text-slate-200 dark:hover:bg-[#16294b]'
                             }`}
                           >
                             {opt.option_text}
@@ -190,11 +193,11 @@ export function Quiz() {
                       })}
                     </div>
                     {fb && (
-                      <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 flex items-start gap-2">
+                      <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 dark:bg-[#111f38] dark:text-slate-200 flex items-start gap-2">
                         {fb.is_correct ? (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                         ) : (
-                          <XCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+                          <XCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                         )}
                         <span>{fb.explanation}</span>
                       </div>
@@ -220,15 +223,15 @@ export function Quiz() {
         {history.length > 0 && (
           <Card>
             <CardBody className="space-y-3">
-              <h2 className="text-lg font-bold text-[#0f1f3d] flex items-center gap-2">
-                <History className="h-5 w-5 text-[#3b5bdb]" />
+              <h2 className="text-lg font-bold text-[#0f1f3d] dark:text-slate-100 flex items-center gap-2">
+                <History className="h-5 w-5 text-[#3b5bdb] dark:text-[#74c0fc]" />
                 {t('quiz.prevAttempts')}
               </h2>
-              <div className="divide-y divide-slate-100 text-sm">
+              <div className="divide-y divide-slate-100 dark:divide-[#1c2f52] text-sm">
                 {history.slice(0, 5).map((item) => (
                   <div key={item.id} className="flex items-center justify-between py-2.5">
-                    <span className="text-slate-600">{formatDate(item.created_at)}</span>
-                    <span className="font-semibold text-[#0f1f3d]">
+                    <span className="text-slate-600 dark:text-slate-300">{formatDate(item.created_at)}</span>
+                    <span className="font-semibold text-[#0f1f3d] dark:text-slate-100">
                       {item.correct_answers}/{item.total_questions} ({Math.round(item.score)}%)
                     </span>
                   </div>

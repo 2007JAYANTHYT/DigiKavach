@@ -20,8 +20,8 @@ export function Features() {
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-[#0f1f3d]">{t('featuresPage.title')}</h1>
-            <p className="mt-1 text-slate-600">{t('featuresPage.subtitle')}</p>
+            <h1 className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('featuresPage.title')}</h1>
+            <p className="mt-1 text-slate-600 dark:text-slate-300">{t('featuresPage.subtitle')}</p>
           </div>
           <Link to="/register">
             <Button>{t('featuresPage.cta')}</Button>
@@ -32,8 +32,8 @@ export function Features() {
           {sections.map((item) => (
             <Card key={item.title}>
               <CardBody className="space-y-2">
-                <h2 className="text-lg font-bold text-[#0f1f3d]">{item.title}</h2>
-                <p className="text-sm text-slate-600 leading-relaxed">{item.detail}</p>
+                <h2 className="text-lg font-bold text-[#0f1f3d] dark:text-slate-100">{item.title}</h2>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{item.detail}</p>
               </CardBody>
             </Card>
           ))}

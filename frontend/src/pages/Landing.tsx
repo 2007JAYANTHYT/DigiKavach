@@ -122,8 +122,8 @@ export function Landing() {
       {/* Capabilities */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="mb-10 max-w-2xl">
-          <h2 className="text-3xl font-bold text-[#0f1f3d]">{t('landingExtra.sectionTitle')}</h2>
-          <p className="mt-2 text-slate-600">{t('landingExtra.sectionSubtitle')}</p>
+          <h2 className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('landingExtra.sectionTitle')}</h2>
+          <p className="mt-2 text-slate-600 dark:text-slate-300">{t('landingExtra.sectionSubtitle')}</p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -132,11 +132,11 @@ export function Landing() {
             return (
               <Card key={cap.title} className="dk-card-interactive hover:border-[#3b5bdb]/40">
                 <CardBody className="space-y-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f0f4ff] text-[#3b5bdb]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f0f4ff] text-[#3b5bdb] dark:bg-[#16284a] dark:text-[#74c0fc]">
                     <Icon className="h-6 w-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-[#0f1f3d]">{cap.title}</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">{cap.desc}</p>
+                  <h3 className="text-lg font-bold text-[#0f1f3d] dark:text-slate-100">{cap.title}</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{cap.desc}</p>
                 </CardBody>
               </Card>
             );
@@ -147,27 +147,27 @@ export function Landing() {
       {/* Who is this for */}
       <section className="bg-white border-y border-slate-200 dark:bg-[#0a1428] dark:border-[#1f3358]">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-          <h2 className="text-3xl font-bold text-[#0f1f3d] mb-8">{t('landing.whoTitle')}</h2>
+          <h2 className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100 mb-8">{t('landing.whoTitle')}</h2>
           <div className="grid gap-6 md:grid-cols-3">
-            <Card className="dk-card-interactive border-2 border-slate-200">
+            <Card className="dk-card-interactive border-2 border-slate-200 dark:border-[#1f3358]">
               <CardBody className="space-y-3">
-                <Award className="h-7 w-7 text-[#3b5bdb]" />
-                <h3 className="text-xl font-bold text-[#0f1f3d]">{t('landing.studentTitle')}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{t('landing.studentDesc')}</p>
+                <Award className="h-7 w-7 text-[#3b5bdb] dark:text-[#74c0fc]" />
+                <h3 className="text-xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('landing.studentTitle')}</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{t('landing.studentDesc')}</p>
               </CardBody>
             </Card>
             <Card className="dk-card-interactive border-2 border-[#1e3a5f] dark:border-[#4c6ef5]">
               <CardBody className="space-y-3">
-                <Users className="h-7 w-7 text-[#1e3a5f]" />
-                <h3 className="text-xl font-bold text-[#0f1f3d]">{t('landing.seniorTitle')}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{t('landing.seniorDesc')}</p>
+                <Users className="h-7 w-7 text-[#1e3a5f] dark:text-[#93c5fd]" />
+                <h3 className="text-xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('landing.seniorTitle')}</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{t('landing.seniorDesc')}</p>
               </CardBody>
             </Card>
-            <Card className="dk-card-interactive border-2 border-slate-200">
+            <Card className="dk-card-interactive border-2 border-slate-200 dark:border-[#1f3358]">
               <CardBody className="space-y-3">
-                <Globe className="h-7 w-7 text-[#3b5bdb]" />
-                <h3 className="text-xl font-bold text-[#0f1f3d]">{t('landing.generalTitle')}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{t('landing.generalDesc')}</p>
+                <Globe className="h-7 w-7 text-[#3b5bdb] dark:text-[#74c0fc]" />
+                <h3 className="text-xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('landing.generalTitle')}</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{t('landing.generalDesc')}</p>
               </CardBody>
             </Card>
           </div>

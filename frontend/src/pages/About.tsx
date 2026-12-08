@@ -8,13 +8,13 @@ export function About() {
   return (
     <PublicLayout>
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
-        <h1 className="text-3xl font-bold text-[#0f1f3d]">{t('aboutPage.title')}</h1>
-        <p className="text-slate-700 leading-relaxed">{t('aboutPage.intro')}</p>
+        <h1 className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('aboutPage.title')}</h1>
+        <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{t('aboutPage.intro')}</p>
 
         <Card>
           <CardBody className="space-y-4">
-            <h2 className="text-xl font-bold text-[#0f1f3d]">{t('aboutPage.approachTitle')}</h2>
-            <ul className="list-disc pl-5 space-y-2 text-sm text-slate-700">
+            <h2 className="text-xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('aboutPage.approachTitle')}</h2>
+            <ul className="list-disc pl-5 space-y-2 text-sm text-slate-700 dark:text-slate-300">
               <li>{t('aboutPage.li1')}</li>
               <li>{t('aboutPage.li2')}</li>
               <li>{t('aboutPage.li3')}</li>

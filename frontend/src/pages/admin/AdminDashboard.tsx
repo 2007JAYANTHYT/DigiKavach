@@ -5,6 +5,8 @@ import { ENDPOINTS } from '../../services/endpoints';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { Card, CardBody } from '../../components/ui/Card';
 import { Spinner } from '../../components/ui/Progress';
+import { LoadErrorAlert } from '../../components/ui/LoadErrorAlert';
+import { useLanguage } from '../../hooks/useLanguage';
 
 interface AnalyticsData {
   total_users: number;
@@ -17,7 +19,8 @@ interface AnalyticsData {
 }
 
 export function AdminDashboard() {
-  const { data, isLoading } = useQuery<AnalyticsData>({
+  const { t } = useLanguage();
+  const { data, isLoading, isError, refetch } = useQuery<AnalyticsData>({
     queryKey: ['admin-analytics'],
     queryFn: async () => (await api.get(ENDPOINTS.ADMIN.ANALYTICS)).data,
   });
@@ -26,49 +29,57 @@ export function AdminDashboard() {
     <AdminLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f1f3d]">Admin Platform Analytics</h1>
-          <p className="text-sm text-slate-600">
-            Live database metrics — strictly derived from actual user and content records.
+          <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('adminConsole.title')}</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {t('adminConsole.subtitle')}
           </p>
         </div>
 
         {isLoading ? (
           <Spinner />
+        ) : isError ? (
+          <LoadErrorAlert onRetry={() => void refetch()} />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardBody className="space-y-1">
-                <Users className="h-5 w-5 text-[#3b5bdb]" />
-                <p className="text-xs font-semibold uppercase text-slate-500">Registered Users</p>
-                <p className="text-3xl font-bold text-[#0f1f3d]">{data?.total_users ?? 0}</p>
-                <p className="text-xs text-slate-500">{data?.active_users ?? 0} active accounts</p>
+                <Users className="h-5 w-5 text-[#3b5bdb] dark:text-[#74c0fc]" />
+                <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{t('adminConsole.regUsers')}</p>
+                <p className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{data?.total_users ?? 0}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {data?.active_users ?? 0} {t('adminConsole.activeSuffix')}
+                </p>
               </CardBody>
             </Card>
 
             <Card>
               <CardBody className="space-y-1">
-                <BookOpen className="h-5 w-5 text-[#3b5bdb]" />
-                <p className="text-xs font-semibold uppercase text-slate-500">Academy Content</p>
-                <p className="text-3xl font-bold text-[#0f1f3d]">{data?.modules_count ?? 0}</p>
-                <p className="text-xs text-slate-500">Across {data?.categories_count ?? 0} categories</p>
+                <BookOpen className="h-5 w-5 text-[#3b5bdb] dark:text-[#74c0fc]" />
+                <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{t('adminConsole.academyContent')}</p>
+                <p className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{data?.modules_count ?? 0}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {t('adminConsole.catsAcross').replace('{count}', String(data?.categories_count ?? 0))}
+                </p>
               </CardBody>
             </Card>
 
             <Card>
               <CardBody className="space-y-1">
-                <HelpCircle className="h-5 w-5 text-[#3b5bdb]" />
-                <p className="text-xs font-semibold uppercase text-slate-500">Quiz Attempts</p>
-                <p className="text-3xl font-bold text-[#0f1f3d]">{data?.total_quiz_attempts ?? 0}</p>
-                <p className="text-xs text-slate-500">Avg score: {data?.avg_quiz_score ?? 0}%</p>
+                <HelpCircle className="h-5 w-5 text-[#3b5bdb] dark:text-[#74c0fc]" />
+                <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{t('adminConsole.quizAttempts')}</p>
+                <p className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{data?.total_quiz_attempts ?? 0}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {t('adminConsole.avgScore').replace('{score}', String(data?.avg_quiz_score ?? 0))}
+                </p>
               </CardBody>
             </Card>
 
             <Card>
               <CardBody className="space-y-1">
-                <Activity className="h-5 w-5 text-[#3b5bdb]" />
-                <p className="text-xs font-semibold uppercase text-slate-500">Scam Lab Attempts</p>
-                <p className="text-3xl font-bold text-[#0f1f3d]">{data?.total_simulation_attempts ?? 0}</p>
-                <p className="text-xs text-slate-500">Interactive training completions</p>
+                <Activity className="h-5 w-5 text-[#3b5bdb] dark:text-[#74c0fc]" />
+                <p className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{t('adminConsole.simAttempts')}</p>
+                <p className="text-3xl font-bold text-[#0f1f3d] dark:text-slate-100">{data?.total_simulation_attempts ?? 0}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t('adminConsole.trainingCompletions')}</p>
               </CardBody>
             </Card>
           </div>

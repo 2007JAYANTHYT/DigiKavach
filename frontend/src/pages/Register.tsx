@@ -43,7 +43,7 @@ export function Register() {
     }
     const pwdCheck = validatePassword(password);
     if (!pwdCheck.valid) {
-      setError(pwdCheck.errors[0]);
+      setError(t(pwdCheck.errorKeys[0]) || pwdCheck.errors[0]);
       return;
     }
     if (password !== confirmPassword) {
@@ -79,8 +79,8 @@ export function Register() {
               <div className="flex justify-center animate-shield-float">
                 <DigiKavachLogo size="lg" showText={false} />
               </div>
-              <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('auth.registerTitle')}</h1>
-              <p className="text-sm text-slate-600">{t('auth.registerSubtitle')}</p>
+              <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('auth.registerTitle')}</h1>
+              <p className="text-sm text-slate-600 dark:text-slate-300">{t('auth.registerSubtitle')}</p>
             </div>
 
             {error && <Alert variant="error">{error}</Alert>}
@@ -163,9 +163,9 @@ export function Register() {
               onError={setError}
             />
 
-            <p className="text-center text-sm text-slate-600">
+            <p className="text-center text-sm text-slate-600 dark:text-slate-300">
               {t('auth.hasAccount')}{' '}
-              <Link to="/login" className="font-semibold text-[#3b5bdb] hover:underline">
+              <Link to="/login" className="font-semibold text-[#3b5bdb] dark:text-[#74c0fc] hover:underline">
                 {t('auth.signIn')}
               </Link>
             </p>

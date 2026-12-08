@@ -68,25 +68,22 @@ async def list_modules(
 
     out: list[ModuleResponse] = []
     for mod in published:
-        full_mod = await learning_service.get_module(db, mod.id)
-        if not full_mod:
-            continue
-        title, content = full_mod.title, full_mod.content
-        for tr in full_mod.translations:
+        title, content = mod.title, mod.content
+        for tr in mod.translations:
             if tr.language == lang:
                 title, content = tr.title, tr.content
                 break
         out.append(
             ModuleResponse(
-                id=full_mod.id,
-                category_id=full_mod.category_id,
+                id=mod.id,
+                category_id=mod.category_id,
                 title=title,
-                slug=full_mod.slug,
+                slug=mod.slug,
                 content=content,
-                difficulty=full_mod.difficulty,
-                duration_minutes=full_mod.duration_minutes,
-                display_order=full_mod.display_order,
-                created_at=full_mod.created_at,
+                difficulty=mod.difficulty,
+                duration_minutes=mod.duration_minutes,
+                display_order=mod.display_order,
+                created_at=mod.created_at,
             )
         )
     return out

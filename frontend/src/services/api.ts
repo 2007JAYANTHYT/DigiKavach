@@ -5,7 +5,7 @@ import { clearAuthSession, getPersistentItem, saveAuthSession } from '../utils/s
 
 const api = axios.create({
   baseURL: getApiBaseUrl(),
-  timeout: 20_000,
+  timeout: 15_000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -31,7 +31,7 @@ export async function performSingleFlightRefresh(): Promise<TokenResponse> {
     const response = await axios.post<TokenResponse>(
       `${getApiBaseUrl()}/auth/refresh`,
       { refresh_token: refreshToken },
-      { timeout: 20_000 }
+      { timeout: 15_000 }
     );
 
     const data = response.data;
@@ -88,11 +88,24 @@ api.interceptors.response.use(
       originalRequest._retry = true;
       try {
         const refreshed = await performSingleFlightRefresh();
+        originalRequest.headers = originalRequest.headers || {};
         originalRequest.headers.Authorization = `Bearer ${refreshed.access_token}`;
         return api(originalRequest);
       } catch (refreshErr) {
         return Promise.reject(refreshErr);
       }
+    }
+
+    const status = error.response?.status;
+    const isTransient = !error.response || status === 502 || status === 503 || status === 504;
+    if (
+      originalRequest?.method?.toLowerCase() === 'get' &&
+      isTransient &&
+      !originalRequest._coldRetry
+    ) {
+      originalRequest._coldRetry = true;
+      await new Promise((r) => setTimeout(r, 600));
+      return api(originalRequest);
     }
 
     return Promise.reject(error);

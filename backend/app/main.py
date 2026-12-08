@@ -34,10 +34,17 @@ async def _already_bootstrapped() -> bool:
     """Return True if core tables (including user_sessions) and baseline seed already exist."""
     try:
         async with async_session_factory() as session:
-            cat_count = (await session.execute(text("SELECT COUNT(*) FROM scam_categories"))).scalar_one()
-            reward_count = (await session.execute(text("SELECT COUNT(*) FROM reward_items"))).scalar_one()
-            await session.execute(text("SELECT COUNT(*) FROM user_sessions"))
-            return int(cat_count or 0) >= 20 and int(reward_count or 0) >= 6
+            row = (
+                await session.execute(
+                    text(
+                        "SELECT "
+                        "(SELECT COUNT(*) FROM scam_categories), "
+                        "(SELECT COUNT(*) FROM reward_items), "
+                        "(SELECT COUNT(*) FROM user_sessions)"
+                    )
+                )
+            ).one()
+            return int(row[0] or 0) >= 20 and int(row[1] or 0) >= 6
     except SQLAlchemyError:
         return False
 

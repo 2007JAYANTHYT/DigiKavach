@@ -16,8 +16,8 @@ import {
 import { SeniorLayout } from '../../layouts/SeniorLayout';
 import { useLanguage } from '../../hooks/useLanguage';
 import { SENIOR_SITUATIONS, type SeniorSituationItem } from './seniorData';
-import { SUPPORTED_LANGUAGES } from '../../utils/constants';
 import { Alert } from '../../components/ui/Alert';
+import { speakText, stopSpeech } from '../../utils/tts';
 
 const ICONS = {
   key: KeyRound,
@@ -38,47 +38,27 @@ export function SeniorDashboard() {
 
   useEffect(() => {
     return () => {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      setSpeaking(false);
+      void stopSpeech();
     };
-  }, []);
+  }, [language]);
 
   const handleSpeakIntro = () => {
-    if (!('speechSynthesis' in window)) {
-      setVoiceNotice(true);
-      return;
-    }
-
     if (speaking) {
-      window.speechSynthesis.cancel();
+      void stopSpeech();
       setSpeaking(false);
       return;
     }
 
-    const speechLang = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.speechLang || 'en-IN';
-    const voices = window.speechSynthesis.getVoices();
-    const hasLangVoice =
-      language === 'en' || voices.length === 0 || voices.some((v) => v.lang.toLowerCase().startsWith(language));
-
-    if (!hasLangVoice) {
-      setVoiceNotice(true);
-    } else {
-      setVoiceNotice(false);
-    }
-
-    const utterance = new SpeechSynthesisUtterance(`${t('senior.title')}. ${t('senior.goldenRule')}`);
-    utterance.lang = speechLang;
-    utterance.rate = 0.9;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => {
-      setSpeaking(false);
-      setVoiceNotice(true);
-    };
-
-    window.speechSynthesis.cancel();
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    setVoiceNotice(false);
+    void speakText(`${t('senior.title')}. ${t('senior.goldenRule')}`, language, {
+      onStart: () => setSpeaking(true),
+      onEnd: () => setSpeaking(false),
+      onUnsupported: () => {
+        setSpeaking(false);
+        setVoiceNotice(true);
+      },
+    });
   };
 
   return (
@@ -128,10 +108,10 @@ export function SeniorDashboard() {
                   <Icon className="h-9 w-9" />
                 </span>
                 <div className="space-y-1.5">
-                  <h2 className="text-2xl font-extrabold text-[#0f1f3d] leading-snug">
+                  <h2 className="text-2xl font-extrabold text-[#0f1f3d] dark:text-slate-100 leading-snug">
                     {sit.titles[language] || sit.titles.en}
                   </h2>
-                  <p className="text-lg text-slate-700 leading-relaxed">
+                  <p className="text-lg text-slate-700 dark:text-slate-300 leading-relaxed">
                     {sit.summary[language] || sit.summary.en}
                   </p>
                 </div>

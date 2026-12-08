@@ -9,6 +9,7 @@ import { useAuth } from '../features/auth/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { initialUrlOAuthError, supabase } from '../services/supabase';
 import { DASHBOARD_ROUTES } from '../utils/constants';
+import { getPersistentItem } from '../utils/secureStorage';
 
 export function AuthCallback() {
   const { completeSupabaseLogin, isAuthenticated, getDashboardRoute, oauthError } = useAuth();
@@ -54,8 +55,8 @@ export function AuthCallback() {
           throw new Error('Could not obtain a verified Google/Supabase session. Please try signing in again.');
         }
 
-        const pendingRole = localStorage.getItem('oauth_pending_user_type') || 'student';
-        const pendingLang = localStorage.getItem('oauth_pending_language') || 'en';
+        const pendingRole = (await getPersistentItem('oauth_pending_user_type')) || 'student';
+        const pendingLang = (await getPersistentItem('oauth_pending_language')) || 'en';
         const user = await completeSupabaseLogin(accessToken, pendingRole, pendingLang);
 
         if (active) {
@@ -68,9 +69,7 @@ export function AuthCallback() {
             (err as { message?: string })?.message === 'Network Error' ||
             (err as { code?: string })?.code === 'ERR_NETWORK';
           if (isNetworkErr) {
-            setError(
-              'Unable to reach DigiKavach backend API (/api/v1). Make sure FastAPI is running on port 8000.'
-            );
+            setError(t('authExtra.backendUnreachableWeb'));
           } else {
             setError(axiosDetail || (err instanceof Error ? err.message : 'Google Sign-In failed.'));
           }
@@ -82,7 +81,7 @@ export function AuthCallback() {
     return () => {
       active = false;
     };
-  }, [completeSupabaseLogin, getDashboardRoute, isAuthenticated, navigate, oauthError]);
+  }, [completeSupabaseLogin, getDashboardRoute, isAuthenticated, navigate, oauthError, t]);
 
   return (
     <PublicLayout>
@@ -100,9 +99,9 @@ export function AuthCallback() {
               </>
             ) : (
               <>
-                <Spinner label="Completing Google sign-in..." />
-                <p className="text-sm font-medium text-slate-700">
-                  Verifying your Google account with DigiKavach...
+                <Spinner label={t('common.loading')} />
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  {t('common.slowConnection')}
                 </p>
               </>
             )}

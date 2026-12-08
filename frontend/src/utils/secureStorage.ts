@@ -74,7 +74,15 @@ export async function restoreAuthSessionFromNative(): Promise<{
       const { keys } = await Preferences.keys();
       await Promise.all(
         keys
-          .filter((k) => k === 'user' || k === 'access_token' || k === 'refresh_token' || k.startsWith('sb-'))
+          .filter(
+            (k) =>
+              k === 'user' ||
+              k === 'access_token' ||
+              k === 'refresh_token' ||
+              k === 'language' ||
+              k === 'theme' ||
+              k.startsWith('sb-')
+          )
           .map(async (k) => {
             if (localStorage.getItem(k) === null) {
               const { value } = await Preferences.get({ key: k });

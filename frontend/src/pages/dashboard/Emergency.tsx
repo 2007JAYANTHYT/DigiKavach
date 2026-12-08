@@ -12,6 +12,7 @@ import { Card, CardBody } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Alert';
 import { Spinner } from '../../components/ui/Spinner';
+import { LoadErrorAlert } from '../../components/ui/LoadErrorAlert';
 import { copyToClipboard, sanitizeExternalUrl } from '../../utils/helpers';
 
 export function Emergency() {
@@ -19,7 +20,7 @@ export function Emergency() {
   const { isAuthenticated } = useAuth();
   const [copied, setCopied] = useState(false);
 
-  const { data, isLoading } = useQuery<EmergencyResources>({
+  const { data, isLoading, isError, refetch } = useQuery<EmergencyResources>({
     queryKey: ['emergency-resources', language],
     queryFn: async () => {
       const res = await api.get(`${ENDPOINTS.EMERGENCY.RESOURCES}?lang=${language}`);
@@ -54,7 +55,7 @@ export function Emergency() {
 
         <div className="mt-6 flex flex-wrap gap-3">
           <a href={`tel:${data?.helpline || '1930'}`}>
-            <Button size="lg" className="bg-white text-[#e03131] hover:bg-red-50">
+            <Button size="lg" className="!bg-white !text-[#e03131] hover:!bg-red-50">
               <PhoneCall className="h-5 w-5" />
               {t('emergency.callNow')}
             </Button>
@@ -62,7 +63,7 @@ export function Emergency() {
           <Button
             size="lg"
             variant="outline"
-            className="border-white text-white bg-transparent hover:bg-white/15"
+            className="!border-white !text-white !bg-transparent hover:!bg-white/15"
             onClick={handleCopy}
           >
             {copied ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
@@ -76,7 +77,7 @@ export function Emergency() {
             <Button
               size="lg"
               variant="outline"
-              className="border-white text-white bg-transparent hover:bg-white/15"
+              className="!border-white !text-white !bg-transparent hover:!bg-white/15"
             >
               <ExternalLink className="h-5 w-5" />
               {t('emergency.openPortal')}
@@ -87,6 +88,8 @@ export function Emergency() {
 
       {isLoading ? (
         <Spinner />
+      ) : isError ? (
+        <LoadErrorAlert onRetry={() => void refetch()} />
       ) : (
         <>
           <Alert variant="warning" title={t('emergency.warningTitle')}>
@@ -95,14 +98,14 @@ export function Emergency() {
 
           <Card>
             <CardBody className="space-y-4">
-              <h2 className="text-xl font-bold text-[#0f1f3d]">{t('emergency.stepsTitle')}</h2>
+              <h2 className="text-xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('emergency.stepsTitle')}</h2>
               <ol className="space-y-3">
                 {(data?.checklist || []).map((step, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800"
+                    className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800 dark:border-[#243b64] dark:bg-[#111f38] dark:text-slate-100"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0f1f3d] text-xs font-bold text-white">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0f1f3d] text-xs font-bold text-white dark:bg-[#3b5bdb]">
                       {idx + 1}
                     </span>
                     <span className="pt-0.5 leading-relaxed">{step}</span>

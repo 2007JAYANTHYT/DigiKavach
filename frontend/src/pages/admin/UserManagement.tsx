@@ -6,6 +6,8 @@ import { Card, CardBody } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Progress';
+import { LoadErrorAlert } from '../../components/ui/LoadErrorAlert';
+import { useLanguage } from '../../hooks/useLanguage';
 import { formatDate } from '../../utils/helpers';
 
 interface AdminUser {
@@ -18,9 +20,10 @@ interface AdminUser {
 }
 
 export function UserManagement() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
 
-  const { data: users = [], isLoading } = useQuery<AdminUser[]>({
+  const { data: users = [], isLoading, isError, refetch } = useQuery<AdminUser[]>({
     queryKey: ['admin-users'],
     queryFn: async () => (await api.get(ENDPOINTS.ADMIN.USERS)).data,
   });
@@ -34,35 +37,37 @@ export function UserManagement() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-[#0f1f3d]">User Management</h1>
+        <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('adminConsole.userMgmtTitle')}</h1>
         {isLoading ? (
           <Spinner />
+        ) : isError ? (
+          <LoadErrorAlert onRetry={() => void refetch()} />
         ) : (
           <Card>
             <CardBody className="p-0 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-[#1f3358] dark:bg-[#091326] dark:text-slate-400">
                   <tr>
-                    <th className="px-6 py-3">Name</th>
-                    <th className="px-6 py-3">Email</th>
-                    <th className="px-6 py-3">Role</th>
-                    <th className="px-6 py-3">Status</th>
-                    <th className="px-6 py-3">Joined</th>
-                    <th className="px-6 py-3">Action</th>
+                    <th className="px-6 py-3">{t('adminConsole.colName')}</th>
+                    <th className="px-6 py-3">{t('adminConsole.colEmail')}</th>
+                    <th className="px-6 py-3">{t('adminConsole.colRole')}</th>
+                    <th className="px-6 py-3">{t('adminConsole.colStatus')}</th>
+                    <th className="px-6 py-3">{t('adminConsole.colJoined')}</th>
+                    <th className="px-6 py-3">{t('adminConsole.colAction')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#1c2f52]">
                   {users.map((u) => (
                     <tr key={u.id}>
-                      <td className="px-6 py-3 font-medium text-[#0f1f3d]">{u.full_name}</td>
-                      <td className="px-6 py-3 text-slate-600">{u.email}</td>
+                      <td className="px-6 py-3 font-medium text-[#0f1f3d] dark:text-slate-100">{u.full_name}</td>
+                      <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{u.email}</td>
                       <td className="px-6 py-3"><Badge variant="info">{u.role}</Badge></td>
                       <td className="px-6 py-3">
                         <Badge variant={u.is_active ? 'success' : 'danger'}>
-                          {u.is_active ? 'Active' : 'Disabled'}
+                          {u.is_active ? t('adminConsole.active') : t('adminConsole.disabled')}
                         </Badge>
                       </td>
-                      <td className="px-6 py-3 text-slate-600">{formatDate(u.created_at)}</td>
+                      <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{formatDate(u.created_at)}</td>
                       <td className="px-6 py-3">
                         {u.role !== 'admin' && (
                           <Button
@@ -70,7 +75,7 @@ export function UserManagement() {
                             variant="outline"
                             onClick={() => toggleActive.mutate({ id: u.id, is_active: !u.is_active })}
                           >
-                            {u.is_active ? 'Disable' : 'Enable'}
+                            {u.is_active ? t('adminConsole.disable') : t('adminConsole.enable')}
                           </Button>
                         )}
                       </td>

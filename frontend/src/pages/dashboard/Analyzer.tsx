@@ -55,8 +55,8 @@ export function Analyzer() {
     <DashboardLayout>
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f1f3d]">{t('analyzer.title')}</h1>
-          <p className="text-sm text-slate-600">{t('analyzer.subtitle')}</p>
+          <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('analyzer.title')}</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{t('analyzer.subtitle')}</p>
         </div>
 
         <Alert variant="warning" title={t('analyzer.safetyTitle')}>
@@ -75,7 +75,7 @@ export function Analyzer() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label htmlFor="scam-message-input" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                <label htmlFor="scam-message-input" className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
                   {t('analyzer.inputLabel')}
                 </label>
                 <textarea
@@ -85,12 +85,12 @@ export function Analyzer() {
                   placeholder={t('analyzer.placeholder')}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 p-4 text-sm text-slate-900 focus:border-[#3b5bdb]"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#3b5bdb] dark:border-[#243b64] dark:bg-[#091326] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#748ffc]"
                   required
                 />
               </div>
 
-              <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700 cursor-pointer">
+              <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700 dark:border-[#243b64] dark:bg-[#111f38] dark:text-slate-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={consentAI}
@@ -115,14 +115,14 @@ export function Analyzer() {
         {result && (
           <Card>
             <CardBody className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1c2f52] pb-4">
                 <div className="flex items-center gap-2">
                   {result.risk_level === 'high' ? (
                     <ShieldAlert className="h-6 w-6 text-[#e03131]" />
                   ) : (
-                    <ShieldCheck className="h-6 w-6 text-[#3b5bdb]" />
+                    <ShieldCheck className="h-6 w-6 text-[#3b5bdb] dark:text-[#74c0fc]" />
                   )}
-                  <h2 className="text-xl font-bold text-[#0f1f3d]">
+                  <h2 className="text-xl font-bold text-[#0f1f3d] dark:text-slate-100">
                     {t('analyzer.secA')} {result.risk_label}
                   </h2>
                 </div>
@@ -134,27 +134,27 @@ export function Analyzer() {
                 </div>
               </div>
 
-              <p className="text-sm font-medium text-slate-800">{result.summary}</p>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{result.summary}</p>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-                  <h3 className="font-bold text-sm text-[#0f1f3d]">{t('analyzer.secB')}</h3>
+                <div className="rounded-xl border border-slate-200 dark:border-[#243b64] p-4 space-y-2">
+                  <h3 className="font-bold text-sm text-[#0f1f3d] dark:text-slate-100">{t('analyzer.secB')}</h3>
                   {result.warning_signs.length > 0 ? (
-                    <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
+                    <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700 dark:text-slate-300">
                       {result.warning_signs.map((w, i) => <li key={i}>{w}</li>)}
                     </ul>
                   ) : (
-                    <p className="text-sm text-slate-500">{t('analyzer.noIndicators')}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{t('analyzer.noIndicators')}</p>
                   )}
                 </div>
 
-                <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-                  <h3 className="font-bold text-sm text-[#0f1f3d]">{t('analyzer.secC')}</h3>
-                  <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
+                <div className="rounded-xl border border-slate-200 dark:border-[#243b64] p-4 space-y-2">
+                  <h3 className="font-bold text-sm text-[#0f1f3d] dark:text-slate-100">{t('analyzer.secC')}</h3>
+                  <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700 dark:text-slate-300">
                     {result.message_analysis.map((m, i) => <li key={i}>{m}</li>)}
                   </ul>
                   {result.ai_analysis && (
-                    <div className="mt-2 rounded-lg bg-[#f0f4ff] p-3 text-xs text-[#0f1f3d]">
+                    <div className="mt-2 rounded-lg bg-[#f0f4ff] p-3 text-xs text-[#0f1f3d] dark:bg-[#16284a] dark:text-slate-100">
                       <strong>{t('analyzer.aiContext')}</strong> {result.ai_analysis}
                     </div>
                   )}
@@ -162,16 +162,16 @@ export function Analyzer() {
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-                  <h3 className="font-bold text-sm text-[#0f1f3d]">{t('analyzer.secD')}</h3>
-                  <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
+                <div className="rounded-xl border border-slate-200 dark:border-[#243b64] p-4 space-y-2">
+                  <h3 className="font-bold text-sm text-[#0f1f3d] dark:text-slate-100">{t('analyzer.secD')}</h3>
+                  <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700 dark:text-slate-300">
                     {result.recommended_actions.map((a, i) => <li key={i}>{a}</li>)}
                   </ul>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-                  <h3 className="font-bold text-sm text-[#0f1f3d]">{t('analyzer.secE')}</h3>
-                  <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
+                <div className="rounded-xl border border-slate-200 dark:border-[#243b64] p-4 space-y-2">
+                  <h3 className="font-bold text-sm text-[#0f1f3d] dark:text-slate-100">{t('analyzer.secE')}</h3>
+                  <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700 dark:text-slate-300">
                     {result.verification_steps.map((v, i) => <li key={i}>{v}</li>)}
                   </ul>
                 </div>

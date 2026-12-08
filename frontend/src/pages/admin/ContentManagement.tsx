@@ -10,8 +10,11 @@ import { Select } from '../../components/ui/Select';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Alert';
 import { Badge } from '../../components/ui/Badge';
+import { LoadErrorAlert } from '../../components/ui/LoadErrorAlert';
+import { useLanguage } from '../../hooks/useLanguage';
 
 export function ContentManagement() {
+  const { language, t } = useLanguage();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -20,13 +23,13 @@ export function ContentManagement() {
   const [statusMsg, setStatusMsg] = useState('');
 
   const { data: categories = [] } = useQuery<Category[]>({
-    queryKey: ['learning-categories'],
-    queryFn: async () => (await api.get(ENDPOINTS.LEARNING.CATEGORIES)).data,
+    queryKey: ['learning-categories', language],
+    queryFn: async () => (await api.get(`${ENDPOINTS.LEARNING.CATEGORIES}?lang=${language}`)).data,
   });
 
-  const { data: modules = [] } = useQuery<Module[]>({
-    queryKey: ['learning-modules-admin'],
-    queryFn: async () => (await api.get(ENDPOINTS.LEARNING.MODULES)).data,
+  const { data: modules = [], isError, refetch } = useQuery<Module[]>({
+    queryKey: ['learning-modules-admin', language],
+    queryFn: async () => (await api.get(`${ENDPOINTS.LEARNING.MODULES}?lang=${language}`)).data,
   });
 
   const createModule = useMutation({
@@ -46,7 +49,7 @@ export function ContentManagement() {
     onSuccess: () => {
       setTitle('');
       setContentText('');
-      setStatusMsg('Module created and published.');
+      setStatusMsg(t('adminConsole.moduleCreated'));
       queryClient.invalidateQueries({ queryKey: ['learning-modules-admin'] });
       queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
     },
@@ -70,22 +73,23 @@ export function ContentManagement() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-[#0f1f3d]">Learning Content Management</h1>
+        <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('adminConsole.contentTitle')}</h1>
         {statusMsg && <Alert variant="success">{statusMsg}</Alert>}
+        {isError && <LoadErrorAlert onRetry={() => void refetch()} />}
 
         <Card>
           <CardBody className="space-y-4">
-            <h2 className="text-lg font-bold text-[#0f1f3d]">Publish New Learning Module</h2>
+            <h2 className="text-lg font-bold text-[#0f1f3d] dark:text-slate-100">{t('adminConsole.publishModuleTitle')}</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
-                  label="Module Title"
+                  label={t('adminConsole.moduleTitle')}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   required
                 />
                 <Select
-                  label="Scam Category"
+                  label={t('adminConsole.scamCategory')}
                   value={categoryId || categories[0]?.id || ''}
                   onChange={(e) => setCategoryId(e.target.value)}
                 >
@@ -97,29 +101,29 @@ export function ContentManagement() {
                 </Select>
               </div>
               <Select
-                label="Difficulty"
+                label={t('adminConsole.difficulty')}
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value)}
               >
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
+                <option value="beginner">{t('difficulty.beginner')}</option>
+                <option value="intermediate">{t('difficulty.intermediate')}</option>
+                <option value="advanced">{t('difficulty.advanced')}</option>
               </Select>
               <div>
-                <label htmlFor="module-content-text" className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Module Educational Content
+                <label htmlFor="module-content-text" className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+                  {t('adminConsole.moduleContent')}
                 </label>
                 <textarea
                   id="module-content-text"
                   rows={4}
                   value={contentText}
                   onChange={(e) => setContentText(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 p-3 text-sm"
+                  className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#3b5bdb] dark:border-[#243b64] dark:bg-[#091326] dark:text-slate-100 dark:placeholder:text-slate-500"
                   required
                 />
               </div>
               <Button type="submit" isLoading={createModule.isPending}>
-                Create Module
+                {t('adminConsole.createModule')}
               </Button>
             </form>
           </CardBody>
@@ -127,20 +131,22 @@ export function ContentManagement() {
 
         <Card>
           <CardBody className="space-y-3">
-            <h2 className="text-lg font-bold text-[#0f1f3d]">Published Modules ({modules.length})</h2>
-            <div className="divide-y divide-slate-100 text-sm">
+            <h2 className="text-lg font-bold text-[#0f1f3d] dark:text-slate-100">
+              {t('adminConsole.publishedModules').replace('{count}', String(modules.length))}
+            </h2>
+            <div className="divide-y divide-slate-100 dark:divide-[#1c2f52] text-sm">
               {modules.map((m) => (
                 <div key={m.id} className="flex items-center justify-between gap-4 py-3">
                   <div>
-                    <p className="font-semibold text-[#0f1f3d]">{m.title}</p>
-                    <Badge variant="info">{m.difficulty}</Badge>
+                    <p className="font-semibold text-[#0f1f3d] dark:text-slate-100">{m.title}</p>
+                    <Badge variant="info">{t(`difficulty.${m.difficulty}`)}</Badge>
                   </div>
                   <Button
                     size="sm"
                     variant="danger"
                     onClick={() => deactivateModule.mutate(m.id)}
                   >
-                    Unpublish
+                    {t('adminConsole.unpublish')}
                   </Button>
                 </div>
               ))}

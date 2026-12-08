@@ -28,7 +28,7 @@ async def get_modules(
     category_id: Optional[str] = None,
     difficulty: Optional[str] = None,
 ) -> List[LearningModule]:
-    stmt = select(LearningModule)
+    stmt = select(LearningModule).options(selectinload(LearningModule.translations))
     if category_id:
         stmt = stmt.where(LearningModule.category_id == category_id)
     if difficulty:

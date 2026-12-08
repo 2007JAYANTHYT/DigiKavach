@@ -86,6 +86,9 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
       'aboutPage',
       'privacyPage',
       'termsPage',
+      'common',
+      'authExtra',
+      'adminConsole',
     ] as const;
 
     for (const sec of requiredSections) {
@@ -142,5 +145,35 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
     expect(sanitizeExternalUrl('javascript:alert(1)')).toBe('https://cybercrime.gov.in/');
     expect(sanitizeExternalUrl('data:text/html,<script>alert(1)</script>')).toBe('https://cybercrime.gov.in/');
     expect(sanitizeExternalUrl('https://sancharsaathi.gov.in/')).toBe('https://sancharsaathi.gov.in/');
+  });
+
+  it('recovers non-JSON language preference values and updates document lang cleanly', () => {
+    localStorage.setItem('language', 'te');
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(document.documentElement.lang).toBe('te');
+    expect(screen.getAllByText(/మోసాలు మీకు హాని చేయకముందే గుర్తించండి/i).length).toBeGreaterThan(0);
+    localStorage.removeItem('language');
+    document.documentElement.lang = 'en';
+  });
+
+  it('auto-resumes signed-in user straight into dashboard on app reopen without login prompt', async () => {
+    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const payload = btoa(JSON.stringify({ sub: 'u-resume', exp: Math.floor(Date.now() / 1000) + 3600 }));
+    const validJwt = `${header}.${payload}.sig`;
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ id: 'u-resume', email: 'resumed@example.com', name: 'Ananya', role: 'student', language: 'en' })
+    );
+    localStorage.setItem('access_token', validJwt);
+    localStorage.setItem('refresh_token', validJwt);
+
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(await screen.findByText(/Welcome back, Ananya/i)).toBeInTheDocument();
+
+    localStorage.removeItem('user');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
   });
 });

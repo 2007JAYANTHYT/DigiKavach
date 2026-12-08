@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { Button } from './ui/Button';
+import { useLanguage } from '../hooks/useLanguage';
 import { isSupabaseConfigured, signInWithGoogleOAuth } from '../services/supabase';
 
 interface GoogleAuthButtonProps {
@@ -17,6 +18,7 @@ export function GoogleAuthButton({
   language = 'en',
   onError,
 }: GoogleAuthButtonProps) {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -50,8 +52,8 @@ export function GoogleAuthButton({
     <div className="space-y-2">
       <div className="relative flex items-center py-1">
         <div className="flex-grow border-t border-slate-200 dark:border-[#1f3358]" />
-        <span className="mx-3 shrink text-xs font-semibold uppercase tracking-wider text-slate-400">
-          or
+        <span className="mx-3 shrink text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          {t('authExtra.orDivider')}
         </span>
         <div className="flex-grow border-t border-slate-200 dark:border-[#1f3358]" />
       </div>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './features/auth/AuthContext';
 import { useAuth } from './features/auth/useAuth';
 import { performSingleFlightRefresh } from './services/api';
-import { extractSupabaseTokenFromNativeUrl, initialUrlHadOAuth } from './services/supabase';
+import { extractSupabaseTokenFromNativeUrl } from './services/supabase';
 import { DASHBOARD_ROUTES, getApiBaseUrl } from './utils/constants';
 import { getPersistentItem, isJwtExpiredOrExpiringSoon } from './utils/secureStorage';
 import { LanguageProvider } from './contexts/LanguageContext';
@@ -49,7 +49,9 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
+      retryDelay: 800,
       staleTime: 30_000,
+      refetchOnWindowFocus: false,
     },
   },
 });
@@ -60,7 +62,8 @@ function AndroidBackHandler() {
   const navigate = useNavigate();
   const location = useLocation();
   const { setLockedLight } = useTheme();
-  const { isAuthenticated, getDashboardRoute, completeSupabaseLogin, reportOAuthError } = useAuth();
+  const { isAuthenticated, isLoading, getDashboardRoute, completeSupabaseLogin, reportOAuthError } = useAuth();
+  const handledInitialLaunchRef = useRef(false);
 
   // Keep Login page permanently on clean Day theme regardless of in-app Night Mode setting
   useEffect(() => {
@@ -68,17 +71,31 @@ function AndroidBackHandler() {
   }, [location.pathname, setLockedLight]);
 
   useEffect(() => {
-    if (
-      isAuthenticated &&
-      (initialUrlHadOAuth || location.pathname === '/auth/callback') &&
-      (location.pathname === '/' ||
-        location.pathname === '/login' ||
-        location.pathname === '/register' ||
-        location.pathname === '/auth/callback')
-    ) {
-      navigate(getDashboardRoute(), { replace: true });
+    if (isLoading) return;
+    if (!isAuthenticated) {
+      handledInitialLaunchRef.current = true;
+      return;
     }
-  }, [getDashboardRoute, isAuthenticated, location.pathname, navigate]);
+
+    // Authenticated users visiting /login, /register, or OAuth callback go to their dashboard.
+    if (
+      location.pathname === '/login' ||
+      location.pathname === '/register' ||
+      location.pathname === '/auth/callback'
+    ) {
+      handledInitialLaunchRef.current = true;
+      navigate(getDashboardRoute(), { replace: true });
+      return;
+    }
+
+    // On initial app cold launch (e.g., reopening Android APK at '/'), resume directly into workspace.
+    if (!handledInitialLaunchRef.current) {
+      handledInitialLaunchRef.current = true;
+      if (location.pathname === '/') {
+        navigate(getDashboardRoute(), { replace: true });
+      }
+    }
+  }, [getDashboardRoute, isAuthenticated, isLoading, location.pathname, navigate]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;

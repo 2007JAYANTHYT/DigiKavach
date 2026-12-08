@@ -29,13 +29,13 @@ export function Progress({
   return (
     <div className={cn('space-y-1', className)}>
       {label && (
-        <div className="flex justify-between text-xs font-medium text-slate-600">
+        <div className="flex justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
           <span>{label}</span>
           <span>{pct}%</span>
         </div>
       )}
       <div
-        className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200"
+        className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1b2e52]"
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}
