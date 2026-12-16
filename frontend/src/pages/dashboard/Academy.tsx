@@ -9,6 +9,7 @@ import { DashboardLayout } from '../../layouts/DashboardLayout';
 import { Card, CardBody } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Select } from '../../components/ui/Select';
 import { Spinner } from '../../components/ui/Progress';
 import { Alert } from '../../components/ui/Alert';
 import { LoadErrorAlert } from '../../components/ui/LoadErrorAlert';
@@ -165,32 +166,30 @@ export function Academy() {
             {catsLoading ? (
               <Spinner />
             ) : (
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategoryId('')}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    selectedCategoryId === ''
-                      ? 'bg-[#0f1f3d] text-white dark:bg-[#3b5bdb] dark:text-white'
-                      : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 dark:bg-[#0e1a30] dark:border-[#243b64] dark:text-slate-200 dark:hover:bg-[#16284a]'
-                  }`}
-                >
-                  {t('academy.allCategories')} ({categories.length})
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedCategoryId(cat.id)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      selectedCategoryId === cat.id
-                        ? 'bg-[#0f1f3d] text-white dark:bg-[#3b5bdb] dark:text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 dark:bg-[#0e1a30] dark:border-[#243b64] dark:text-slate-200 dark:hover:bg-[#16284a]'
-                    }`}
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 dark:border-[#1e2e52] dark:bg-[#0c162d]">
+                <div className="w-full sm:max-w-md">
+                  <Select
+                    id="academy-category-select"
+                    label={t('quiz.filterCategory')}
+                    value={selectedCategoryId}
+                    onChange={(e) => {
+                      setSelectedCategoryId(e.target.value);
+                      setActiveModule(null);
+                    }}
                   >
-                    {cat.name}
-                  </button>
-                ))}
+                    <option value="">
+                      {t('academy.allCategories')} ({categories.length})
+                    </option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {modules.length} {t('academy.openLesson')}
+                </p>
               </div>
             )}
 

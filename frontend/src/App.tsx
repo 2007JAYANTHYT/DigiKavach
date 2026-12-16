@@ -15,6 +15,7 @@ import { useLanguage } from './hooks/useLanguage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RoleRoute } from './components/RoleRoute';
 import { LogoEntrySplash } from './components/LogoEntrySplash';
+import { CyberChatWidget } from './components/CyberChatWidget';
 import { Spinner } from './components/ui/Spinner';
 
 import { Landing } from './pages/Landing';
@@ -191,6 +192,7 @@ export function App() {
             <BrowserRouter>
               <LogoEntrySplash />
               <AndroidBackHandler />
+              <CyberChatWidget />
               <Routes>
                 {/* Public Routes */}
                 <Route path="/" element={<HomeRoute />} />

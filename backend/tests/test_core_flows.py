@@ -243,3 +243,84 @@ async def test_nvidia_nim_ai_integration_with_pii_redaction_and_fallback(
     assert fb_data["ai_analysis"] is None
     assert fb_data["risk_level"] == "high"
 
+
+@pytest.mark.asyncio
+async def test_cyber_chatbot_nvidia_integration_pii_redaction_and_dpdp_rights(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+):
+    from app.core.config import settings
+    from app.services import analyzer_service
+
+    headers = await _register_and_get_headers(client, "dpdp_chat@example.com")
+    captured: dict = {}
+
+    class MockChatResp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return {
+                "choices": [
+                    {"message": {"content": "Never share your UPI PIN to receive money. Report at 1930."}}
+                ]
+            }
+
+    class MockAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url: str, json: dict, headers: dict):
+            captured["url"] = url
+            captured["json"] = json
+            return MockChatResp()
+
+    monkeypatch.setattr(settings, "AI_PROVIDER", "nvidia")
+    monkeypatch.setattr(settings, "AI_API_KEY", "nvapi-test-chat-key")
+    monkeypatch.setattr(settings, "AI_BASE_URL", "https://integrate.api.nvidia.com/v1")
+    monkeypatch.setattr(settings, "AI_MODEL", "qwen/qwen4-35b-a3b")
+    monkeypatch.setattr(analyzer_service.httpx, "AsyncClient", MockAsyncClient)
+
+    chat_res = await client.post(
+        "/api/v1/analyzer/chat",
+        json={
+            "message": "Call 9876543210 or check Aadhaar 123456789012 for my UPI PIN safety",
+            "language": "en",
+            "page_context": "/dashboard/academy",
+            "history": [{"role": "user", "content": "Hi my email is test@example.com"}],
+        },
+        headers=headers,
+    )
+    assert chat_res.status_code == 200
+    cdata = chat_res.json()
+    assert cdata["mode"] == "nvidia_ai"
+    assert "1930" in cdata["reply"]
+    sent_messages = str(captured["json"]["messages"])
+    assert "9876543210" not in sent_messages
+    assert "123456789012" not in sent_messages
+    assert "test@example.com" not in sent_messages
+    assert "[REDACTED_PHONE]" in sent_messages
+
+    # DPDP Right of Access: Data Export
+    exp = await client.get("/api/v1/users/me/export", headers=headers)
+    assert exp.status_code == 200
+    edata = exp.json()
+    assert edata["account"]["email"] == "dpdp_chat@example.com"
+    assert "hashed_password" not in str(edata)
+
+    # DPDP Right to Erasure: Requires DELETE confirmation and erases user permanently
+    bad_del = await client.request("DELETE", "/api/v1/users/me", json={"confirm_text": "nope"}, headers=headers)
+    assert bad_del.status_code == 400
+
+    good_del = await client.request("DELETE", "/api/v1/users/me", json={"confirm_text": "DELETE"}, headers=headers)
+    assert good_del.status_code == 200
+    assert good_del.json()["deleted"] is True
+
+    after_me = await client.get("/api/v1/auth/me", headers=headers)
+    assert after_me.status_code == 401
+

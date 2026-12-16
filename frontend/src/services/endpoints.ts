@@ -15,6 +15,8 @@ export const ENDPOINTS = {
     ACHIEVEMENTS: '/users/achievements',
     DASHBOARD: '/users/dashboard',
     LEADERBOARD: '/users/leaderboard',
+    EXPORT: '/users/me/export',
+    DELETE_ACCOUNT: '/users/me',
   },
   LEARNING: {
     CATEGORIES: '/learning/categories',
@@ -33,6 +35,7 @@ export const ENDPOINTS = {
   },
   ANALYZER: {
     ANALYZE: '/analyzer/analyze',
+    CHAT: '/analyzer/chat',
   },
   EMERGENCY: {
     RESOURCES: '/emergency/resources',

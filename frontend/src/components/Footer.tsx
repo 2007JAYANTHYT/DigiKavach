@@ -12,6 +12,7 @@ export function Footer() {
             <DigiKavachLogo size="md" inverted />
             <p className="text-sm text-slate-300">{t('app.tagline')}</p>
             <p className="text-xs text-slate-400">{t('footer.eduDisclaimer')}</p>
+            <p className="text-[11px] text-slate-400">{t('legal.grievanceBody')}</p>
           </div>
           <div className="space-y-2 text-sm">
             <p className="font-semibold text-white">{t('footer.platformTitle')}</p>

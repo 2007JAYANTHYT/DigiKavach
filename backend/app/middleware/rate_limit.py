@@ -43,6 +43,7 @@ ENDPOINT_LIMITS: dict[str, tuple[str, int]] = {
     "/api/v1/auth/supabase": ("auth_supabase", 10),
     "/api/v1/auth/refresh": ("auth_refresh", 30),
     "/api/v1/analyzer/analyze": ("analyzer", 15),
+    "/api/v1/analyzer/chat": ("analyzer_chat", 20),
 }
 
 _SENSITIVE_NO_STORE_PREFIXES = (

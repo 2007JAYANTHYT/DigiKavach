@@ -115,6 +115,12 @@ export function Login() {
 
             <GoogleAuthButton label={t('authExtra.googleSignIn')} language={language} onError={setError} />
 
+            <p className="text-center text-[11px] text-slate-500 leading-relaxed">
+              {t('legal.oauthNotice')}{' '}
+              <Link to="/privacy" className="font-semibold text-[#4338ca] underline">{t('legal.privacyLink')}</Link> •{' '}
+              <Link to="/terms" className="font-semibold text-[#4338ca] underline">{t('legal.termsLink')}</Link>
+            </p>
+
             <p className="text-center text-sm text-slate-600">
               {t('auth.noAccount')}{' '}
               <Link to="/register" className="font-semibold text-[#4338ca] hover:underline">

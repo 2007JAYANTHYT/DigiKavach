@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     AI_PROVIDER: str = "nvidia"
     AI_API_KEY: str = ""
     AI_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
-    AI_MODEL: str = "nvidia/nemotron-3.5-bolt-e4b"
+    AI_MODEL: str = "qwen/qwen4-35b-a3b"
 
     # Supabase Auth (optional for Google OAuth / Supabase token verification)
     SUPABASE_URL: str = ""

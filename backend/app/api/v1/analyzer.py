@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 
 from app.core.dependencies import get_current_user
 from app.models.user import User
-from app.schemas.analyzer import AnalyzeRequest, AnalyzeResponse
+from app.schemas.analyzer import AnalyzeRequest, AnalyzeResponse, ChatRequest, ChatResponse
 from app.services import analyzer_service
 
 router = APIRouter(prefix="/analyzer", tags=["AI Analyzer"])
@@ -22,3 +22,12 @@ async def analyze_suspicious_message(
     Submitted messages are processed transiently and never stored or logged.
     """
     return await analyzer_service.analyze_message(req)
+
+
+@router.post("/chat", response_model=ChatResponse)
+async def cyber_assistant_chat(
+    req: ChatRequest,
+    _current_user: User = Depends(get_current_user),
+) -> ChatResponse:
+    """Answer user cybersecurity & DigiKavach questions via PII-redacted NVIDIA NIM API."""
+    return await analyzer_service.chat_with_cyber_assistant(req)

@@ -10,6 +10,8 @@ import kn from '../translations/kn.json';
 import App from '../App';
 import { DigiKavachLogo } from '../components/DigiKavachLogo';
 import { LogoEntrySplash } from '../components/LogoEntrySplash';
+import { CyberChatWidget } from '../components/CyberChatWidget';
+import { Academy } from '../pages/dashboard/Academy';
 import { ScamLab } from '../pages/dashboard/ScamLab';
 import { LanguageProvider } from '../contexts/LanguageContext';
 import { AuthProvider } from '../features/auth/AuthContext';
@@ -93,6 +95,8 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
       'aboutPage',
       'privacyPage',
       'termsPage',
+      'legal',
+      'chatbot',
       'common',
       'authExtra',
       'adminConsole',
@@ -268,5 +272,79 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
     expect(await screen.findByText(/Simulated evaluation error/i)).toBeInTheDocument();
     getSpy.mockRestore();
     postSpy.mockRestore();
+  });
+
+  it('lists Cyber Academy categories inside a select drop box and lets signed-in users open CyberChatWidget', async () => {
+    const validPayload = btoa(JSON.stringify({ sub: 'u-chat', exp: Math.floor(Date.now() / 1000) + 3600 }));
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ id: 'u-chat', email: 'chat@example.com', name: 'Riya', role: 'student', language: 'en' })
+    );
+    localStorage.setItem('access_token', `hdr.${validPayload}.sig`);
+    localStorage.setItem('refresh_token', `hdr.${validPayload}.sig`);
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const getSpy = vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url.includes('/learning/categories')) {
+        return { data: [{ id: 'cat-upi', name: 'UPI Fraud', slug: 'upi-fraud', description: 'UPI safety' }] };
+      }
+      if (url.includes('/learning/modules')) {
+        return {
+          data: [
+            { id: 'mod-1', category_id: 'cat-upi', title: 'UPI Safety Basics', difficulty: 'beginner', duration_minutes: 5, content: '{}' },
+          ],
+        };
+      }
+      return { data: [] };
+    });
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce({
+      data: { reply: 'Never share your UPI PIN to receive funds.', mode: 'nvidia_ai' },
+    });
+
+    render(
+      <QueryClientProvider client={qc}>
+        <LanguageProvider>
+          <AuthProvider>
+            <MemoryRouter initialEntries={['/dashboard/academy']}>
+              <Academy />
+              <CyberChatWidget />
+            </MemoryRouter>
+          </AuthProvider>
+        </LanguageProvider>
+      </QueryClientProvider>
+    );
+
+    const catSelect = await screen.findByLabelText(/Filter by Scam Category/i);
+    expect(catSelect.tagName.toLowerCase()).toBe('select');
+    expect(screen.getByRole('option', { name: /UPI Fraud/i })).toBeInTheDocument();
+
+    const chatBtn = screen.getByRole('button', { name: /Ask Kavach AI/i });
+    fireEvent.click(chatBtn);
+
+    const chatInput = await screen.findByPlaceholderText(/Ask a cyber safety question/i);
+    fireEvent.change(chatInput, { target: { value: 'Is UPI PIN required to receive money?' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Send$/i }));
+
+    expect(await screen.findByText(/Never share your UPI PIN to receive funds/i)).toBeInTheDocument();
+
+    getSpy.mockRestore();
+    postSpy.mockRestore();
+    localStorage.removeItem('user');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+  });
+
+  it('requires legal policy consent checkbox before creating an account on Register', () => {
+    window.history.pushState({}, '', '/register');
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Ananya' } });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), { target: { value: 'ananya@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'StrongPass@123' } });
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: 'StrongPass@123' } });
+
+    const createBtn = screen.getByRole('button', { name: /Create Account/i });
+    fireEvent.click(createBtn);
+    expect(screen.getByText(/Please agree to the Privacy Policy/i)).toBeInTheDocument();
   });
 });

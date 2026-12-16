@@ -27,6 +27,7 @@ export function Register() {
   const [userType, setUserType] = useState<UserRole>('student');
   const [prefLang, setPrefLang] = useState<SupportedLanguage>(language);
   const [error, setError] = useState('');
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -53,6 +54,10 @@ export function Register() {
     }
     if (password !== confirmPassword) {
       setError(t('authExtra.passwordsMismatch'));
+      return;
+    }
+    if (!acceptedLegal) {
+      setError(t('legal.acceptRequired'));
       return;
     }
 
@@ -156,6 +161,26 @@ export function Register() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
               />
+              <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer leading-relaxed">
+                <input
+                  type="checkbox"
+                  checked={acceptedLegal}
+                  onChange={(e) => setAcceptedLegal(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-indigo-600"
+                  required
+                />
+                <span>
+                  {t('legal.consentPrefix')}{' '}
+                  <Link to="/privacy" className="font-semibold text-[#4338ca] dark:text-[#38bdf8] underline">
+                    {t('legal.privacyLink')}
+                  </Link>{' '}
+                  {t('legal.andWord')}{' '}
+                  <Link to="/terms" className="font-semibold text-[#4338ca] dark:text-[#38bdf8] underline">
+                    {t('legal.termsLink')}
+                  </Link>
+                  {t('legal.consentSuffix')}
+                </span>
+              </label>
               <Button type="submit" className="w-full" size="lg" isLoading={submitting}>
                 {t('auth.createAccount')}
               </Button>
@@ -172,6 +197,12 @@ export function Register() {
               language={prefLang}
               onError={setError}
             />
+
+            <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
+              {t('legal.oauthNotice')}{' '}
+              <Link to="/privacy" className="underline">{t('legal.privacyLink')}</Link> •{' '}
+              <Link to="/terms" className="underline">{t('legal.termsLink')}</Link>
+            </p>
 
             <p className="text-center text-sm text-slate-600 dark:text-slate-300">
               {t('auth.hasAccount')}{' '}
