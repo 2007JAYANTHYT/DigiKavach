@@ -19,9 +19,13 @@ export function Footer() {
             <ul className="space-y-1.5 text-slate-300">
               <li><Link to="/features" className="hover:text-white">{t('nav.features')}</Link></li>
               <li><Link to="/about" className="hover:text-white">{t('nav.about')}</Link></li>
-              <li><Link to="/emergency" className="hover:text-white">{t('nav.emergency')}</Link></li>
+              <li><Link to="/docs" className="hover:text-white">{t('footer.docsGuide')}</Link></li>
+              <li><Link to="/legal" className="hover:text-white">{t('footer.legalCenter')}</Link></li>
               <li><Link to="/privacy" className="hover:text-white">{t('footer.privacyPolicy')}</Link></li>
               <li><Link to="/terms" className="hover:text-white">{t('footer.termsDisclaimers')}</Link></li>
+              <li><Link to="/disclaimer" className="hover:text-white">{t('footer.aiDisclaimer')}</Link></li>
+              <li><Link to="/cookies" className="hover:text-white">{t('footer.storagePolicy')}</Link></li>
+              <li><Link to="/emergency" className="hover:text-white">{t('nav.emergency')}</Link></li>
             </ul>
           </div>
           <div className="space-y-2 text-sm">

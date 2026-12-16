@@ -23,6 +23,8 @@
     "profile": "Profile",
     "settings": "Settings",
     "seniorMode": "Senior Citizen Mode",
+    "docs": "Docs & Guide",
+    "legal": "Legal & Policies",
     "admin": "Admin Console"
   },
   "landing": {
@@ -378,8 +380,12 @@
   "footer": {
     "eduDisclaimer": "Educational digital safety & fraud awareness platform. Not affiliated with any bank or government agency.",
     "platformTitle": "Platform",
+    "docsGuide": "Docs & User Guide",
+    "legalCenter": "Legal Center",
     "privacyPolicy": "Privacy Policy",
-    "termsDisclaimers": "Terms & Disclaimers",
+    "termsDisclaimers": "Terms & Conditions",
+    "aiDisclaimer": "AI & Safety Disclaimers",
+    "storagePolicy": "Storage & Permissions",
     "officialTitle": "Official India Resources",
     "helplineText": "National Cyber Crime Helpline:",
     "portalLabel": "Portal:"
@@ -499,5 +505,56 @@
     "chipUpi": "How do UPI & QR scams work?",
     "chipPhish": "How to spot fake KYC SMS?",
     "chipEmergency": "I clicked a scam link — what now?"
+  },
+  "legalHubPage": {
+    "title": "Legal, Compliance & Documentation Hub",
+    "subtitle": "All DigiKavach legal notices, India DPDP Act 2023 disclosures, app documentation, AI boundaries, and user data controls in one place.",
+    "cardPrivacyDesc": "Minimal personal data policy, PII redaction before NVIDIA AI, DPDP rights, and Grievance Officer contact.",
+    "cardTermsDesc": "Educational rules, acceptable use, zero monetary rewards guarantee, liability limits, and Indian law jurisdiction.",
+    "cardDocsDesc": "Step-by-step guide to Cyber Academy, Scam Lab, Kavach AI Assistant, Quizzes, Senior Mode, and Helpline 1930.",
+    "cardDisclaimerDesc": "AI accuracy boundaries, false positive/negative limits, Safety Score meaning, and independent bank verification.",
+    "cardCookiesDesc": "Zero ad/tracking cookies, localStorage/Android SharedPreferences transparency, and exact Android app permissions.",
+    "openPage": "Read Full Document",
+    "dpdpCtaTitle": "Manage Your Data Rights (Export / Delete Account)",
+    "dpdpCtaDesc": "Under India's DPDP Act 2023 and Google Play Policy, signed-in users can export personal learning data as JSON or permanently erase their account anytime in Settings.",
+    "dpdpCtaBtn": "Open Data Controls in Settings"
+  },
+  "docsPage": {
+    "title": "DigiKavach App Documentation & User Guide",
+    "subtitle": "How to use every cyber protection, learning, AI analysis, and emergency feature safely.",
+    "s1Title": "1. Cyber Safety Academy (Category Dropdown & 20 Modules)",
+    "s1Body": "Use the Cyber Academy category dropdown filter to browse all 20 scam categories (UPI fraud, QR scams, OTP theft, digital arrest, SIM swap, fake loans/jobs, APK sideloading). Every guide explains how the scam works, warning signs, manipulation tactics, prevention, and victim response.",
+    "s2Title": "2. Interactive Scam Lab & 100-Question Quiz Center",
+    "s2Body": "Practice spotting realistic fictional messages safely inside Scam Lab and test your instincts across filtered category quizzes without risking real money or accounts.",
+    "s3Title": "3. AI Scam Analyzer & Floating Kavach AI Chatbot",
+    "s3Body": "Inspect suspicious texts in Analyzer (instant rule engine + consent-gated NVIDIA AI) or tap the bottom-right Kavach AI button anytime to ask questions about cyber hygiene, scams, and reporting. Sensitive phones, emails, 12-digit numbers, and UPI IDs are redacted first.",
+    "s4Title": "4. Senior Citizen Voice-Guided Mode",
+    "s4Body": "Tap Senior Citizen Mode in the menu for extra-large cards, high contrast, plain-language fraud guidance, and voice narration across English, Telugu, Hindi, and Kannada.",
+    "s5Title": "5. Multilingual Support, Day/Night Theme & Persistent APK Session",
+    "s5Body": "Switch instantly between English, Telugu, Hindi, and Kannada, toggle Day or Night Mode across the app (while keeping Login high-contrast Day Mode), and stay signed in seamlessly across app restarts.",
+    "s6Title": "6. Emergency Fraud Response (Helpline 1930 & cybercrime.gov.in)",
+    "s6Body": "If a real scam occurs in India, act immediately: call 1930, submit details at https://cybercrime.gov.in/, save UTR/transaction IDs and screenshots, and contact your bank directly to freeze compromised accounts."
+  },
+  "disclaimerPage": {
+    "title": "AI Transparency & Educational Disclaimers",
+    "subtitle": "Important safety limits for automated AI guidance, educational scores, and fictional training scenarios.",
+    "d1Title": "Educational Purpose & Non-Advisory Scope:",
+    "d1Body": "All guides, quizzes, Scam Lab prompts, and AI answers are educational resources only. DigiKavach does not provide legal, forensic, financial, tax, or law-enforcement representation.",
+    "d2Title": "NVIDIA AI & Rule-Engine Accuracy Limits:",
+    "d2Body": "AI models (including NVIDIA NIM) and pattern matching can miss evolving scams or flag legitimate messages. Treat outputs as an extra signal only—always verify directly using official bank apps or printed customer-care numbers.",
+    "d3Title": "Educational Safety Score & Zero Monetary Value:",
+    "d3Body": "Your 0–100 Cyber Safety Score, badges, and Kavach Coins strictly measure in-app learning milestones. They hold zero monetary value and do not measure or insure real-world bank or phone security.",
+    "d4Title": "No Government or Banking Affiliation:",
+    "d4Body": "DigiKavach is an independent educational initiative and is not operated by or endorsed by MHA/I4C, RBI, NPCI, SEBI, Police, or any commercial bank."
+  },
+  "cookiesPage": {
+    "title": "Storage, Cookies & Android App Permissions",
+    "subtitle": "Full transparency on browser/device storage keys, zero advertising trackers, and Android device permissions.",
+    "c1Title": "1. Zero Tracking Cookies or Third-Party Ads:",
+    "c1Body": "DigiKavach does not use third-party advertising networks, behavioral profiling cookies, telemetry trackers, or cross-app analytics SDKs.",
+    "c2Title": "2. Strictly Essential Local & Native Keys:",
+    "c2Body": "Only essential keys are saved locally in browser localStorage and Android SharedPreferences: access_token & refresh_token (to maintain your login session safely), user (cached display profile), theme (Day/Night preference), language (en/te/hi/kn selection), and optional custom backend URL override.",
+    "c3Title": "3. Minimal Android APK Permissions:",
+    "c3Body": "The Android app requests only INTERNET permission to communicate with DigiKavach Cloud API/Supabase Auth, uses Chrome Custom Tabs for secure Google OAuth, and optional Android Text-to-Speech (TTS_SERVICE) for Senior Citizen read-aloud. It never accesses Contacts, SMS, Call Logs, Camera, Microphone, Storage, or Location."
   }
 }

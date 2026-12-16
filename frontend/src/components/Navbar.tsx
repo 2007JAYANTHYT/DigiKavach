@@ -33,6 +33,12 @@ export function Navbar() {
           <Link to="/about" className="text-sm font-medium text-slate-700 hover:text-[#4338ca] dark:text-slate-200 dark:hover:text-[#38bdf8] transition-colors">
             {t('nav.about')}
           </Link>
+          <Link to="/docs" className="text-sm font-medium text-slate-700 hover:text-[#4338ca] dark:text-slate-200 dark:hover:text-[#38bdf8] transition-colors">
+            {t('nav.docs')}
+          </Link>
+          <Link to="/legal" className="text-sm font-medium text-slate-700 hover:text-[#4338ca] dark:text-slate-200 dark:hover:text-[#38bdf8] transition-colors">
+            {t('nav.legal')}
+          </Link>
           <Link
             to="/emergency"
             className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-sm font-semibold text-[#e03131] hover:bg-red-100 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-950 transition-colors"
@@ -98,6 +104,26 @@ export function Navbar() {
             <Link to="/about" onClick={() => setOpen(false)} className="py-2 font-medium text-slate-800 dark:text-slate-100">
               {t('nav.about')}
             </Link>
+            <Link to="/docs" onClick={() => setOpen(false)} className="py-2 font-medium text-slate-800 dark:text-slate-100">
+              {t('nav.docs')}
+            </Link>
+            <Link to="/legal" onClick={() => setOpen(false)} className="py-2 font-medium text-slate-800 dark:text-slate-100">
+              {t('nav.legal')}
+            </Link>
+            <div className="flex flex-wrap gap-3 py-1 text-xs text-slate-600 dark:text-slate-300">
+              <Link to="/privacy" onClick={() => setOpen(false)} className="underline">
+                {t('footer.privacyPolicy')}
+              </Link>
+              <Link to="/terms" onClick={() => setOpen(false)} className="underline">
+                {t('footer.termsDisclaimers')}
+              </Link>
+              <Link to="/disclaimer" onClick={() => setOpen(false)} className="underline">
+                {t('footer.aiDisclaimer')}
+              </Link>
+              <Link to="/cookies" onClick={() => setOpen(false)} className="underline">
+                {t('footer.storagePolicy')}
+              </Link>
+            </div>
             <Link to="/emergency" onClick={() => setOpen(false)} className="py-2 font-semibold text-[#e03131] dark:text-red-400">
               {t('nav.emergency')}
             </Link>

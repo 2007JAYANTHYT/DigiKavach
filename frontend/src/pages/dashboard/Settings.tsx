@@ -153,11 +153,23 @@ export function Settings() {
             <div className="border-t border-slate-100 dark:border-[#1e2e52] pt-3 space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
               <p className="font-semibold text-slate-700 dark:text-slate-200">{t('settings.legalLinksTitle')}</p>
               <div className="flex flex-wrap gap-4">
+                <Link to="/legal" className="text-indigo-700 dark:text-sky-300 underline font-semibold">
+                  {t('footer.legalCenter')}
+                </Link>
+                <Link to="/docs" className="text-indigo-700 dark:text-sky-300 underline font-semibold">
+                  {t('footer.docsGuide')}
+                </Link>
                 <Link to="/privacy" className="text-indigo-700 dark:text-sky-300 underline">
                   {t('legal.privacyLink')}
                 </Link>
                 <Link to="/terms" className="text-indigo-700 dark:text-sky-300 underline">
                   {t('legal.termsLink')}
+                </Link>
+                <Link to="/disclaimer" className="text-indigo-700 dark:text-sky-300 underline">
+                  {t('footer.aiDisclaimer')}
+                </Link>
+                <Link to="/cookies" className="text-indigo-700 dark:text-sky-300 underline">
+                  {t('footer.storagePolicy')}
                 </Link>
                 <Link to="/dashboard/emergency" className="text-[#e03131] dark:text-red-400 underline">
                   {t('nav.emergency')}

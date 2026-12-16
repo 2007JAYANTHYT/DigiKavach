@@ -23,6 +23,10 @@ import { About } from './pages/About';
 import { Features } from './pages/Features';
 import { Privacy } from './pages/Privacy';
 import { Terms } from './pages/Terms';
+import { LegalHub } from './pages/LegalHub';
+import { Docs } from './pages/Docs';
+import { Disclaimer } from './pages/Disclaimer';
+import { CookiesPolicy } from './pages/CookiesPolicy';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { AuthCallback } from './pages/AuthCallback';
@@ -200,6 +204,10 @@ export function App() {
                 <Route path="/features" element={<Features />} />
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/terms" element={<Terms />} />
+                <Route path="/legal" element={<LegalHub />} />
+                <Route path="/docs" element={<Docs />} />
+                <Route path="/disclaimer" element={<Disclaimer />} />
+                <Route path="/cookies" element={<CookiesPolicy />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />

@@ -95,6 +95,10 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
       'aboutPage',
       'privacyPage',
       'termsPage',
+      'legalHubPage',
+      'docsPage',
+      'disclaimerPage',
+      'cookiesPage',
       'legal',
       'chatbot',
       'common',
@@ -346,5 +350,38 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
     const createBtn = screen.getByRole('button', { name: /Create Account/i });
     fireEvent.click(createBtn);
     expect(screen.getByText(/Please agree to the Privacy Policy/i)).toBeInTheDocument();
+  });
+
+  it('renders dedicated /legal, /docs, /privacy, /terms, /disclaimer, and /cookies pages seamlessly inside both public and signed-in views', async () => {
+    for (const [path, headingRe] of [
+      ['/legal', /Legal, Compliance & Documentation Hub/i],
+      ['/docs', /DigiKavach App Documentation & User Guide/i],
+      ['/privacy', /Privacy & Data Protection/i],
+      ['/terms', /Terms & Educational Disclaimers/i],
+      ['/disclaimer', /AI Transparency & Educational Disclaimers/i],
+      ['/cookies', /Storage, Cookies & Android App Permissions/i],
+    ] as const) {
+      window.history.pushState({}, '', path);
+      const { unmount } = render(<App />);
+      expect(await screen.findByRole('heading', { name: headingRe })).toBeInTheDocument();
+      unmount();
+    }
+
+    const validPayload = btoa(JSON.stringify({ sub: 'u-leg', exp: Math.floor(Date.now() / 1000) + 3600 }));
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ id: 'u-leg', email: 'legal@example.com', name: 'Meera', role: 'student', language: 'en' })
+    );
+    localStorage.setItem('access_token', `hdr.${validPayload}.sig`);
+    localStorage.setItem('refresh_token', `hdr.${validPayload}.sig`);
+
+    window.history.pushState({}, '', '/legal');
+    render(<App />);
+    expect(await screen.findByText(/Learning Hub/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Legal, Compliance & Documentation Hub/i })).toBeInTheDocument();
+
+    localStorage.removeItem('user');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
   });
 });

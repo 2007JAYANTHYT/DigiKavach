@@ -8,6 +8,7 @@ import {
   HelpCircle,
   LayoutDashboard,
   PhoneCall,
+  Scale,
   Settings,
   Shield,
   TrendingUp,
@@ -33,6 +34,8 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
     { to: '/senior', label: t('nav.seniorMode'), icon: Shield },
     { to: '/dashboard/profile', label: t('nav.profile'), icon: User },
     { to: '/dashboard/settings', label: t('nav.settings'), icon: Settings },
+    { to: '/docs', label: t('nav.docs'), icon: BookOpen },
+    { to: '/legal', label: t('nav.legal'), icon: Scale },
   ];
 
   return (

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
-import { PublicLayout } from '../layouts/PublicLayout';
+import { AdaptiveLayout } from '../layouts/AdaptiveLayout';
+import { LegalNavTabs } from '../components/LegalNavTabs';
 import { Card, CardBody } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
 import { useLanguage } from '../hooks/useLanguage';
@@ -18,8 +19,8 @@ export function Terms() {
   ] as const;
 
   return (
-    <PublicLayout>
-      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
+    <AdaptiveLayout>
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-6">
         <div className="space-y-2">
           <h1 className="text-3xl font-bold text-[#0b132b] dark:text-slate-100">{t('termsPage.title')}</h1>
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-sky-300">
@@ -27,6 +28,8 @@ export function Terms() {
             {t('termsPage.lastUpdated')}
           </p>
         </div>
+
+        <LegalNavTabs />
 
         <Card>
           <CardBody className="space-y-4 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -46,6 +49,6 @@ export function Terms() {
           </Link>
         </Alert>
       </div>
-    </PublicLayout>
+    </AdaptiveLayout>
   );
 }
