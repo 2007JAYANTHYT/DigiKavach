@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { Bot, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Bot, Link2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import api from '../../services/api';
 import { ENDPOINTS } from '../../services/endpoints';
 import type { AnalyzeResponse } from '../../types/features';
@@ -54,9 +55,17 @@ export function Analyzer() {
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-4xl space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('analyzer.title')}</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">{t('analyzer.subtitle')}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-[#0f1f3d] dark:text-slate-100">{t('analyzer.title')}</h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300">{t('analyzer.subtitle')}</p>
+          </div>
+          <Link to="/dashboard/link-detector">
+            <Button size="sm" variant="outline">
+              <Link2 className="h-4 w-4" />
+              {t('nav.linkDetector')}
+            </Button>
+          </Link>
         </div>
 
         <Alert variant="warning" title={t('analyzer.safetyTitle')}>

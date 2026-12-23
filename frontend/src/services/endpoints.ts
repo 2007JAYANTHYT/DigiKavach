@@ -35,6 +35,7 @@ export const ENDPOINTS = {
   },
   ANALYZER: {
     ANALYZE: '/analyzer/analyze',
+    CHECK_LINK: '/analyzer/check-link',
     CHAT: '/analyzer/chat',
   },
   EMERGENCY: {

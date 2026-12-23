@@ -36,6 +36,7 @@ import { Dashboard } from './pages/dashboard/Dashboard';
 import { Academy } from './pages/dashboard/Academy';
 import { ScamLab } from './pages/dashboard/ScamLab';
 import { Analyzer } from './pages/dashboard/Analyzer';
+import { LinkDetector } from './pages/dashboard/LinkDetector';
 import { Quiz } from './pages/dashboard/Quiz';
 import { Score } from './pages/dashboard/Score';
 import { Achievements } from './pages/dashboard/Achievements';
@@ -243,6 +244,14 @@ export function App() {
                   element={
                     <ProtectedRoute>
                       <Analyzer />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/link-detector"
+                  element={
+                    <ProtectedRoute>
+                      <LinkDetector />
                     </ProtectedRoute>
                   }
                 />

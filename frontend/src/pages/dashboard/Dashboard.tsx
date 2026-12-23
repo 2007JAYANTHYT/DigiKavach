@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Award, BookOpen, Bot, Flame, FlaskConical, Gift, HelpCircle, PhoneCall, TrendingUp } from 'lucide-react';
+import { Award, BookOpen, Bot, Flame, FlaskConical, Gift, HelpCircle, Link2, PhoneCall, TrendingUp } from 'lucide-react';
 import api from '../../services/api';
 import { ENDPOINTS } from '../../services/endpoints';
 import type { DashboardData } from '../../types/features';
@@ -28,6 +28,7 @@ export function Dashboard() {
     { to: '/dashboard/academy', title: t('nav.academy'), desc: t('dashboard.descAcademy'), icon: BookOpen },
     { to: '/dashboard/scam-lab', title: t('nav.scamLab'), desc: t('dashboard.descScamLab'), icon: FlaskConical },
     { to: '/dashboard/analyzer', title: t('nav.analyzer'), desc: t('dashboard.descAnalyzer'), icon: Bot },
+    { to: '/dashboard/link-detector', title: t('nav.linkDetector'), desc: t('dashboard.descLinkDetector'), icon: Link2 },
     { to: '/dashboard/quiz', title: t('nav.quiz'), desc: t('dashboard.descQuiz'), icon: HelpCircle },
     { to: '/dashboard/score', title: t('nav.score'), desc: t('dashboard.descScore'), icon: TrendingUp },
     { to: '/dashboard/rewards', title: t('nav.rewards'), desc: t('dashboard.descRewards'), icon: Gift },

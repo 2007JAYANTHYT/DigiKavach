@@ -13,6 +13,7 @@ import { LogoEntrySplash } from '../components/LogoEntrySplash';
 import { CyberChatWidget } from '../components/CyberChatWidget';
 import { Academy } from '../pages/dashboard/Academy';
 import { ScamLab } from '../pages/dashboard/ScamLab';
+import { LinkDetector } from '../pages/dashboard/LinkDetector';
 import { LanguageProvider } from '../contexts/LanguageContext';
 import { AuthProvider } from '../features/auth/AuthContext';
 import api, { performSingleFlightRefresh } from '../services/api';
@@ -83,6 +84,7 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
       'scamLab',
       'quiz',
       'analyzer',
+      'linkDetector',
       'rewards',
       'achievements',
       'score',
@@ -383,5 +385,82 @@ describe('DigiKavach App Routing & Multilingual UI', () => {
     localStorage.removeItem('user');
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
+  });
+
+  it('inspects phishing URLs safely in LinkDetector and displays defanged non-clickable output', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce({
+      data: {
+        risk_level: 'high',
+        risk_label: 'High Risk',
+        risk_score: 85,
+        confidence: 0.92,
+        summary: 'Multiple phishing red flags were detected in this URL.',
+        parsed: {
+          defanged_url: 'hxxp://sbi-kyc-verify[.]secure-update[.]xyz/login',
+          scheme: 'http',
+          hostname: 'sbi-kyc-verify.secure-update.xyz',
+          registered_domain: 'secure-update.xyz',
+          tld: 'xyz',
+          port: null,
+          path: '/login',
+          subdomain_count: 1,
+          is_official_domain: false,
+          impersonated_brand: 'State Bank of India (SBI)',
+        },
+        indicators: [
+          {
+            code: 'brand_impersonation',
+            title: 'Possible Brand Impersonation',
+            description: 'Mentions SBI outside its official domain.',
+            severity: 'high',
+          },
+        ],
+        recommended_actions: ['Do not open this link or enter OTP/PIN.'],
+        verification_steps: ['Open the official YONO SBI app directly.'],
+        virustotal: {
+          status: 'checked',
+          malicious: 3,
+          suspicious: 1,
+          harmless: 62,
+          undetected: 4,
+          reputation: -12,
+          flagged_engines: ['Google Safe Browsing', 'Phishtank'],
+          categories: ['phishing'],
+          last_analysis_date: 1730000000,
+          message: 'VirusTotal flagged this URL: 3 malicious, 1 suspicious out of 70 engines.',
+        },
+        ai_analysis: null,
+        analysis_mode: 'static_virustotal',
+        disclaimer: 'Educational awareness only.',
+      },
+    });
+
+    const { container } = render(
+      <QueryClientProvider client={qc}>
+        <LanguageProvider>
+          <AuthProvider>
+            <MemoryRouter initialEntries={['/dashboard/link-detector']}>
+              <LinkDetector />
+            </MemoryRouter>
+          </AuthProvider>
+        </LanguageProvider>
+      </QueryClientProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Fake Bank KYC Link/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Inspect Link Safely/i }));
+
+    expect(await screen.findByRole('heading', { name: /High Risk/i })).toBeInTheDocument();
+    expect(screen.getByText('HIGH RISK')).toBeInTheDocument();
+    expect(screen.getByText(/hxxp:\/\/sbi-kyc-verify\[\.\]secure-update\[\.\]xyz\/login/i)).toBeInTheDocument();
+    expect(screen.getByText(/State Bank of India \(SBI\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/85 \/ 100/i)).toBeInTheDocument();
+    expect(screen.getByText(/VirusTotal Threat Intelligence/i)).toBeInTheDocument();
+    expect(screen.getByText(/Google Safe Browsing/i)).toBeInTheDocument();
+    // Ensure the inspected phishing URL is never rendered as a clickable anchor tag.
+    expect(container.querySelector('a[href*="secure-update.xyz"]')).toBeNull();
+
+    postSpy.mockRestore();
   });
 });

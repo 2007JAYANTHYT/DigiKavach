@@ -6,8 +6,15 @@ from fastapi import APIRouter, Depends
 
 from app.core.dependencies import get_current_user
 from app.models.user import User
-from app.schemas.analyzer import AnalyzeRequest, AnalyzeResponse, ChatRequest, ChatResponse
-from app.services import analyzer_service
+from app.schemas.analyzer import (
+    AnalyzeRequest,
+    AnalyzeResponse,
+    ChatRequest,
+    ChatResponse,
+    LinkCheckRequest,
+    LinkCheckResponse,
+)
+from app.services import analyzer_service, link_detector_service
 
 router = APIRouter(prefix="/analyzer", tags=["AI Analyzer"])
 
@@ -31,3 +38,12 @@ async def cyber_assistant_chat(
 ) -> ChatResponse:
     """Answer user cybersecurity & DigiKavach questions via PII-redacted NVIDIA NIM API."""
     return await analyzer_service.chat_with_cyber_assistant(req)
+
+
+@router.post("/check-link", response_model=LinkCheckResponse)
+async def check_suspicious_link(
+    req: LinkCheckRequest,
+    _current_user: User = Depends(get_current_user),
+) -> LinkCheckResponse:
+    """Statically inspect a URL for phishing indicators without fetching it (SSRF-safe)."""
+    return await link_detector_service.check_phishing_link(req)

@@ -54,6 +54,55 @@ export interface AnalyzeResponse {
   disclaimer: string;
 }
 
+export interface LinkIndicator {
+  code: string;
+  title: string;
+  description: string;
+  severity: 'low' | 'moderate' | 'high';
+}
+
+export interface ParsedUrlBreakdown {
+  defanged_url: string;
+  scheme: string;
+  hostname: string;
+  registered_domain: string;
+  tld: string;
+  port: number | null;
+  path: string;
+  subdomain_count: number;
+  is_official_domain: boolean;
+  impersonated_brand: string | null;
+}
+
+export interface VirusTotalSummary {
+  status: 'checked' | 'not_indexed' | 'skipped' | 'disabled' | 'unavailable';
+  malicious: number;
+  suspicious: number;
+  harmless: number;
+  undetected: number;
+  reputation: number | null;
+  flagged_engines: string[];
+  categories: string[];
+  last_analysis_date: number | null;
+  message: string;
+}
+
+export interface LinkCheckResponse {
+  risk_level: RiskLevel;
+  risk_label: string;
+  risk_score: number;
+  confidence: number;
+  summary: string;
+  parsed: ParsedUrlBreakdown;
+  indicators: LinkIndicator[];
+  recommended_actions: string[];
+  verification_steps: string[];
+  virustotal: VirusTotalSummary | null;
+  ai_analysis: string | null;
+  analysis_mode: string;
+  disclaimer: string;
+}
+
 export interface ScoreSummary {
   overall_score: number;
   quiz_score: number;

@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     AI_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
     AI_MODEL: str = "qwen/qwen4-35b-a3b"
 
+    # VirusTotal URL reputation lookup (optional, server-side secret only)
+    VIRUSTOTAL_API_KEY: str = ""
+    VIRUSTOTAL_BASE_URL: str = "https://www.virustotal.com/api/v3"
+
     # Supabase Auth (optional for Google OAuth / Supabase token verification)
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""

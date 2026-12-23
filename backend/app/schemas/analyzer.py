@@ -70,3 +70,65 @@ class ChatResponse(BaseModel):
         "Kavach AI provides educational cybersecurity awareness guidance only and is not a substitute "
         "for official banking, legal, or law-enforcement verification. In emergencies in India, dial 1930."
     )
+
+
+class LinkCheckRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2048)
+    consent_external_ai: bool = Field(
+        default=False,
+        description="Explicit user consent before sending a defanged, secret-stripped URL to NVIDIA AI.",
+    )
+    check_virustotal: bool = Field(
+        default=True,
+        description="Look up cached VirusTotal URL reputation using a secret-stripped public URL.",
+    )
+    language: str = Field(default="en", pattern="^(en|te|hi|kn)$")
+
+
+class VirusTotalSummary(BaseModel):
+    status: Literal["checked", "not_indexed", "skipped", "disabled", "unavailable"]
+    malicious: int = 0
+    suspicious: int = 0
+    harmless: int = 0
+    undetected: int = 0
+    reputation: Optional[int] = None
+    flagged_engines: List[str] = []
+    categories: List[str] = []
+    last_analysis_date: Optional[int] = None
+    message: str = ""
+
+
+class LinkIndicator(BaseModel):
+    code: str
+    title: str
+    description: str
+    severity: Literal["low", "moderate", "high"]
+
+
+class ParsedUrlBreakdown(BaseModel):
+    defanged_url: str
+    scheme: str
+    hostname: str
+    registered_domain: str
+    tld: str
+    port: Optional[int] = None
+    path: str
+    subdomain_count: int = 0
+    is_official_domain: bool = False
+    impersonated_brand: Optional[str] = None
+
+
+class LinkCheckResponse(BaseModel):
+    risk_level: RiskLevel
+    risk_label: str
+    risk_score: int = Field(ge=0, le=100)
+    confidence: float = Field(ge=0.0, le=1.0)
+    summary: str
+    parsed: ParsedUrlBreakdown
+    indicators: List[LinkIndicator] = []
+    recommended_actions: List[str] = []
+    verification_steps: List[str] = []
+    virustotal: Optional[VirusTotalSummary] = None
+    ai_analysis: Optional[str] = None
+    analysis_mode: str = "static_heuristic"
+    disclaimer: str
